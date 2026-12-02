@@ -110,6 +110,12 @@ public class TokenService {
         return stored.getUserId();
     }
 
+    // Abmelden: diesen einen Refresh-Token ungültig machen. Unbekannt oder schon ungültig → nichts zu tun.
+    @Transactional
+    public void revoke(String token) {
+        refreshTokens.findByTokenHash(sha256(token)).ifPresent(t -> t.setRevoked(true));
+    }
+
     @Transactional
     public void revokeAll(Long userId) {
         refreshTokens.revokeAllOf(userId);

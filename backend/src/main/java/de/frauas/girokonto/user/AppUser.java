@@ -110,6 +110,7 @@ public class AppUser {
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
     public void setPhone(String phone) { this.phone = phone; }
+    public void setBirthDate(LocalDate birthDate) { this.birthDate = birthDate; }
     public void setRole(Role role) { this.role = role; }
     public void setTokenVersion(int tokenVersion) { this.tokenVersion = tokenVersion; }
     public void setFailedLogins(int failedLogins) { this.failedLogins = failedLogins; }

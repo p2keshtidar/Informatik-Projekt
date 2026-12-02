@@ -47,6 +47,13 @@ public class AuthController {
         return authService.refresh(req.refreshToken());
     }
 
+    // Immer 204, auch bei unbekanntem Token: abmelden soll nie fehlschlagen
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@Valid @RequestBody RefreshRequest req) {
+        authService.logout(req.refreshToken());
+    }
+
     @PostMapping("/password/forgot")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void forgotPassword(@Valid @RequestBody CodeRequests.Email req) {
