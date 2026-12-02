@@ -155,6 +155,13 @@ public class AuthService {
         return issueTokens(user);
     }
 
+    // Sichere Abmeldung: der Refresh-Token dieses Geräts wird ungültig. Der Access-Token läuft nach
+    // höchstens 15 Minuten von selbst ab, die App löscht beide sofort.
+    @Transactional
+    public void logout(String refreshToken) {
+        tokens.revoke(refreshToken);
+    }
+
     @Transactional
     public void forgotPassword(String email) {
         users.findByEmailIgnoreCase(normalizeEmail(email))

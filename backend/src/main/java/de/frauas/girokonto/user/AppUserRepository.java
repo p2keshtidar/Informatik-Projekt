@@ -13,4 +13,7 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     boolean existsByPhone(String phone);
 
     Optional<AppUser> findByPhone(String phone);
+
+    // Profil ändern: gehört die Telefonnummer schon jemand anderem?
+    boolean existsByPhoneAndIdNot(String phone, Long id);
 }
