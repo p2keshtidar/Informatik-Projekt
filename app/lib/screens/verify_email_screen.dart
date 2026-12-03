@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../widgets/code_field.dart';
-import 'accounts_screen.dart';
+import 'home_shell.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   final String email;
@@ -41,7 +41,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       final user = await _api.verifyEmail(widget.email, _code.text);
       if (!mounted) return;
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => AccountsScreen(user: user)),
+        MaterialPageRoute(builder: (_) => HomeShell(user: user)),
         (_) => false,
       );
     } catch (e) {
