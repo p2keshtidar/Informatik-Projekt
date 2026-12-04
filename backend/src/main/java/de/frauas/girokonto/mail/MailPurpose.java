@@ -4,5 +4,6 @@ package de.frauas.girokonto.mail;
 public enum MailPurpose {
     VERIFY_EMAIL,
     LOGIN,
-    PASSWORD_RESET
+    PASSWORD_RESET,
+    EMAIL_CHANGE
 }

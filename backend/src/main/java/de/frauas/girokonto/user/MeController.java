@@ -3,11 +3,14 @@ package de.frauas.girokonto.user;
 import de.frauas.girokonto.auth.AuthResponse;
 import de.frauas.girokonto.auth.AuthUser;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 // Alles rund um den angemeldeten Nutzer. Wer das ist, steht im Token – nie in der URL.
@@ -36,5 +39,18 @@ public class MeController {
     public AuthResponse changePassword(@AuthenticationPrincipal AuthUser me,
                                        @Valid @RequestBody ChangePasswordRequest req) {
         return userService.changePassword(me.id(), req);
+    }
+
+    // Schritt 1: Code an die neue Adresse → 202, die Adresse ist noch nicht geändert
+    @PutMapping("/email")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public void requestEmailChange(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody ChangeEmailRequest req) {
+        userService.requestEmailChange(me.id(), req);
+    }
+
+    // Schritt 2: Code bestätigen → ab jetzt gilt die neue Adresse
+    @PostMapping("/email/confirm")
+    public UserDto confirmEmailChange(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody ConfirmEmailRequest req) {
+        return userService.confirmEmailChange(me.id(), req);
     }
 }
