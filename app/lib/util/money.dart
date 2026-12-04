@@ -21,3 +21,20 @@ String formatIban(String iban) {
   }
   return parts.join(' ');
 }
+
+// Eingabe in Euro -> Cent: "12" -> 1200, "12,5" -> 1250, "1.234,56" -> 123456, "12.50" -> 1250.
+// Ungültig (Buchstaben, mehr als 2 Nachkommastellen, leer) -> null
+int? parseEuro(String input) {
+  var s = input.replaceAll('€', '').replaceAll(' ', '').trim();
+  if (s.contains(',')) {
+    s = s.replaceAll('.', '');
+  } else if (RegExp(r'^\d+\.\d{1,2}$').hasMatch(s)) {
+    s = s.replaceAll('.', ',');
+  } else {
+    s = s.replaceAll('.', '');
+  }
+  final m = RegExp(r'^(\d+)(?:,(\d{1,2}))?$').firstMatch(s);
+  if (m == null) return null;
+  final cents = (m.group(2) ?? '').padRight(2, '0');
+  return int.parse(m.group(1)!) * 100 + int.parse(cents);
+}
