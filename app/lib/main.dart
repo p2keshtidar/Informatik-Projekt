@@ -1,18 +1,42 @@
 import 'package:flutter/material.dart';
 
+import 'api/api_client.dart';
+import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
+
+final navigatorKey = GlobalKey<NavigatorState>();
 
 void main() {
   runApp(const GirokontoApp());
 }
 
-class GirokontoApp extends StatelessWidget {
+class GirokontoApp extends StatefulWidget {
   const GirokontoApp({super.key});
+
+  @override
+  State<GirokontoApp> createState() => _GirokontoAppState();
+}
+
+class _GirokontoAppState extends State<GirokontoApp> {
+  final Future<bool> _loggedIn = ApiClient.isLoggedIn();
+
+  @override
+  void initState() {
+    super.initState();
+    // Sitzung abgelaufen -> zurück zum Login
+    ApiClient.onSessionExpired = () {
+      navigatorKey.currentState?.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (_) => false,
+      );
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'PHD Kontor',
+      navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorSchemeSeed: const Color(0xFF1F6B52),
@@ -20,14 +44,25 @@ class GirokontoApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFF6F8F7),
         appBarTheme: const AppBarTheme(centerTitle: true),
         inputDecorationTheme: InputDecorationTheme(
-          filled: true,  
+          filled: true,
           fillColor: Colors.white,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
           ),
         ),
       ),
-      home: const LoginScreen(),
+      home: FutureBuilder<bool>(
+        future: _loggedIn,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+          if (snapshot.data == true) {
+            return const HomeShell();
+          }
+          return const LoginScreen();
+        },
+      ),
     );
   }
 }

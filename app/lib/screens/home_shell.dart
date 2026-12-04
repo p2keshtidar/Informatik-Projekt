@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+
+import '../models/user.dart';
+import 'accounts_screen.dart';
+
+class HomeShell extends StatefulWidget {
+  final User? user;
+
+  const HomeShell({super.key, this.user});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = [
+      AccountsScreen(user: widget.user),
+      const ComingSoon(title: 'Umsätze'),
+      const ComingSoon(title: 'Überweisen'),
+      const ComingSoon(title: 'Profil'),
+    ];
+
+    return Scaffold(
+      body: IndexedStack(index: _index, children: pages),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home), label: 'Start'),
+          NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Umsätze'),
+          NavigationDestination(icon: Icon(Icons.send), label: 'Überweisen'),
+          NavigationDestination(icon: Icon(Icons.person), label: 'Profil'),
+        ],
+      ),
+    );
+  }
+}
+
+// Platzhalter bis DA1 / H3 fertig sind
+class ComingSoon extends StatelessWidget {
+  final String title;
+
+  const ComingSoon({super.key, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: const Center(child: Text('kommt bald')),
+    );
+  }
+}
