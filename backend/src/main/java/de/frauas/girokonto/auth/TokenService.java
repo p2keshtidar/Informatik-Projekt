@@ -8,6 +8,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,7 +40,9 @@ public class TokenService {
     private final SecretKey key;
     private final Clock clock;
 
-    public TokenService(RefreshTokenRepository refreshTokens, SecurityProperties.Token props, Clock clock) {
+    // realClock: Token-Ablauf in echter Zeit, nicht in Simulationszeit (siehe ClockConfig)
+    public TokenService(RefreshTokenRepository refreshTokens, SecurityProperties.Token props,
+                        @Qualifier("realClock") Clock clock) {
         if (props.secret() == null || props.secret().length() < 32) {
             throw new IllegalStateException("app.token.secret muss mindestens 32 Zeichen lang sein");
         }

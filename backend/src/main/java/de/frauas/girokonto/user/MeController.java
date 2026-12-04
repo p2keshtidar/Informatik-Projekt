@@ -53,4 +53,10 @@ public class MeController {
     public UserDto confirmEmailChange(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody ConfirmEmailRequest req) {
         return userService.confirmEmailChange(me.id(), req);
     }
+
+    // monatliches Gehalt in Cent, 0 bis 1.000.000
+    @PutMapping("/salary")
+    public UserDto changeSalary(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody ChangeSalaryRequest req) {
+        return userService.changeSalary(me.id(), req);
+    }
 }
