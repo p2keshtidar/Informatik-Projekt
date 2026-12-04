@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../widgets/code_field.dart';
-import 'accounts_screen.dart';
 import 'forgot_password_screen.dart';
+import 'home_shell.dart';
 import 'register_screen.dart';
 import 'verify_email_screen.dart';
 
@@ -49,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => AccountsScreen(user: user)),
+        MaterialPageRoute(builder: (_) => HomeShell(user: user)),
       );
     } on ApiException catch (e) {
       if (e.codeRequired) {

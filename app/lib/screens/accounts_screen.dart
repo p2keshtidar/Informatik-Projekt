@@ -7,9 +7,9 @@ import '../util/money.dart';
 import 'login_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
-  final User user;
+  final User? user;
 
-  const AccountsScreen({super.key, required this.user});
+  const AccountsScreen({super.key, this.user});
 
   @override
   State<AccountsScreen> createState() => _AccountsScreenState();
@@ -30,8 +30,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
     await _accounts;
   }
 
-  void _logout() {
-    ApiClient.clearTokens();
+  Future<void> _logout() async {
+    await ApiClient.clearTokens();
+    if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (_) => false,
@@ -42,7 +43,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Hallo ${widget.user.firstName}'),
+        title: Text(widget.user == null ? 'Meine Konten' : 'Hallo ${widget.user!.firstName}'),
         actions: [
           IconButton(
             onPressed: _logout,
