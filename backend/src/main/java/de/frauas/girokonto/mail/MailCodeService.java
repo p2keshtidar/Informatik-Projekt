@@ -17,7 +17,8 @@ import java.time.Instant;
 import java.util.HexFormat;
 import java.util.Optional;
 
-// 6-stellige Codes per Mail: Registrierung bestätigen, Anmeldung (2. Faktor), Passwort vergessen
+// 6-stellige Codes per Mail: Registrierung bestätigen, Anmeldung (2. Faktor), Passwort vergessen,
+// neue E-Mail-Adresse bestätigen
 @Service
 public class MailCodeService {
 
@@ -48,7 +49,9 @@ public class MailCodeService {
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         codes.save(new MailCode(user.getId(), purpose, hash(user.getId(), purpose, code),
                 now.plusSeconds(props.codeMinutes() * 60L), now));
-        mail.send(user.getEmail(), subject(purpose), text(purpose, user.getFirstName(), code));
+        // Beim Ändern der Adresse geht der Code an die NEUE Adresse – so ist sicher, dass sie dem Nutzer gehört
+        String to = purpose == MailPurpose.EMAIL_CHANGE ? user.getPendingEmail() : user.getEmail();
+        mail.send(to, subject(purpose), text(purpose, user.getFirstName(), code));
         return true;
     }
 
@@ -96,6 +99,7 @@ public class MailCodeService {
             case VERIFY_EMAIL -> "PHD Kontor: E-Mail bestätigen";
             case LOGIN -> "PHD Kontor: Dein Anmeldecode";
             case PASSWORD_RESET -> "PHD Kontor: Passwort zurücksetzen";
+            case EMAIL_CHANGE -> "PHD Kontor: Neue E-Mail-Adresse bestätigen";
         };
     }
 
@@ -104,6 +108,7 @@ public class MailCodeService {
             case VERIFY_EMAIL -> "mit diesem Code bestätigst du deine E-Mail-Adresse";
             case LOGIN -> "mit diesem Code meldest du dich an";
             case PASSWORD_RESET -> "mit diesem Code setzt du dein Passwort zurück";
+            case EMAIL_CHANGE -> "mit diesem Code bestätigst du deine neue E-Mail-Adresse";
         };
         return "Hallo " + firstName + ",\n\n" + what + ":\n\n    " + code + "\n\n"
                 + "Der Code gilt " + props.codeMinutes() + " Minuten. Gib ihn niemandem weiter.\n"

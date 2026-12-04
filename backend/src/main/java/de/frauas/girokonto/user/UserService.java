@@ -5,6 +5,7 @@ import de.frauas.girokonto.auth.PasswordPolicy;
 import de.frauas.girokonto.auth.TokenService;
 import de.frauas.girokonto.common.ApiException;
 import de.frauas.girokonto.mail.MailCodeService;
+import de.frauas.girokonto.mail.MailPurpose;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -12,8 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Period;
+import java.util.Locale;
 
-// Profil des angemeldeten Nutzers: ansehen, ändern, Passwort ändern (§1 Profilverwaltung)
+// Profil des angemeldeten Nutzers: ansehen, ändern, Passwort und E-Mail ändern (§1 Profilverwaltung)
 @Service
 public class UserService {
 
@@ -80,9 +82,54 @@ public class UserService {
         return new AuthResponse(tokens.createAccessToken(user), tokens.createRefreshToken(user), UserDto.from(user));
     }
 
+    // Schritt 1: neue Adresse merken und einen Code an SIE schicken. Angemeldet wird weiter mit der alten.
+    @Transactional
+    public void requestEmailChange(Long userId, ChangeEmailRequest req) {
+        AppUser user = load(userId);
+        String email = normalizeEmail(req.email());
+        if (email.equals(user.getEmail())) {
+            throw ApiException.badRequest("Das ist schon deine E-Mail-Adresse");
+        }
+        if (users.existsByEmailIgnoreCase(email)) {
+            throw ApiException.conflict("Diese E-Mail-Adresse wird schon verwendet");
+        }
+        user.setPendingEmail(email);
+        users.saveAndFlush(user);   // MailCodeService liest pendingEmail
+        mailCodes.send(user, MailPurpose.EMAIL_CHANGE);
+    }
+
+    // Schritt 2: Code prüfen, dann gilt die neue Adresse. Die alte bekommt einen Hinweis.
+    @Transactional
+    public UserDto confirmEmailChange(Long userId, ConfirmEmailRequest req) {
+        AppUser user = load(userId);
+        String newEmail = user.getPendingEmail();
+        if (newEmail == null) {
+            throw ApiException.badRequest("Es gibt keine offene Änderung der E-Mail-Adresse");
+        }
+        if (!mailCodes.verify(user, MailPurpose.EMAIL_CHANGE, req.code())) {
+            throw ApiException.badRequest("Der Code ist falsch oder abgelaufen");
+        }
+        // falls jemand die Adresse in der Zwischenzeit registriert hat
+        if (users.existsByEmailIgnoreCase(newEmail)) {
+            user.setPendingEmail(null);
+            throw ApiException.conflict("Diese E-Mail-Adresse wird schon verwendet");
+        }
+        mailCodes.notice(user, "PHD Kontor: E-Mail-Adresse geändert",
+                "deine E-Mail-Adresse wurde gerade auf " + newEmail + " geändert. "
+                        + "Warst du das nicht, melde dich bitte sofort bei uns.");
+        user.setEmail(newEmail);
+        user.setPendingEmail(null);
+        return UserDto.from(user);
+    }
+
     private AppUser load(Long userId) {
         // kann nur passieren, wenn der Nutzer gelöscht wurde, während der Token noch gilt
         return users.findById(userId).orElseThrow(() -> ApiException.unauthorized("Bitte erneut anmelden"));
+    }
+
+    // genauso wie in AuthService: Leerzeichen weg, alles klein
+    static String normalizeEmail(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
     }
 
     // genauso wie in AuthService.register(): Leerzeichen, / und - entfernen
