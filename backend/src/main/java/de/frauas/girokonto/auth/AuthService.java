@@ -2,6 +2,7 @@ package de.frauas.girokonto.auth;
 
 import de.frauas.girokonto.account.Account;
 import de.frauas.girokonto.account.AccountService;
+import de.frauas.girokonto.card.CardService;
 import de.frauas.girokonto.common.ApiException;
 import de.frauas.girokonto.config.SecurityProperties;
 import de.frauas.girokonto.mail.MailCodeService;
@@ -30,17 +31,19 @@ public class AuthService {
     private final AccountService accountService;
     private final MailCodeService mailCodes;
     private final TokenService tokens;
+    private final CardService cardService;
     private final PasswordEncoder passwordEncoder;
     private final SecurityProperties.Login loginProps;
     private final Clock clock;
 
     public AuthService(AppUserRepository users, AccountService accountService, MailCodeService mailCodes,
-                       TokenService tokens, PasswordEncoder passwordEncoder, SecurityProperties.Login loginProps,
-                       Clock clock) {
+                       TokenService tokens, CardService cardService, PasswordEncoder passwordEncoder,
+                       SecurityProperties.Login loginProps, Clock clock) {
         this.users = users;
         this.accountService = accountService;
         this.mailCodes = mailCodes;
         this.tokens = tokens;
+        this.cardService = cardService;
         this.passwordEncoder = passwordEncoder;
         this.loginProps = loginProps;
         this.clock = clock;
@@ -101,6 +104,7 @@ public class AuthService {
         if (!accountService.hasMainAccount(user.getId())) {
             Account mainAccount = accountService.openMainAccount(user);
             accountService.bookStartCredit(mainAccount);   // 10.000,00 € Startguthaben, nur für ein neues Girokonto
+            cardService.createFor(user, mainAccount);       // digitale Karte zum Girokonto
         }
         return issueTokens(user);
     }
