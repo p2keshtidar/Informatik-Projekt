@@ -122,6 +122,14 @@ public class UserService {
         return UserDto.from(user);
     }
 
+    // §3.1 monatliches Gehalt (kommt beim Monatslauf, SalaryJob)
+    @Transactional
+    public UserDto changeSalary(Long userId, ChangeSalaryRequest req) {
+        AppUser user = load(userId);
+        user.setMonthlySalaryCents(req.monthlySalaryCents());
+        return UserDto.from(user);
+    }
+
     private AppUser load(Long userId) {
         // kann nur passieren, wenn der Nutzer gelöscht wurde, während der Token noch gilt
         return users.findById(userId).orElseThrow(() -> ApiException.unauthorized("Bitte erneut anmelden"));

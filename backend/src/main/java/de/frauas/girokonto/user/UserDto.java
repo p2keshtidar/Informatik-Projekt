@@ -11,10 +11,11 @@ public record UserDto(
         String phone,
         LocalDate birthDate,
         Role role,
-        boolean emailVerified
+        boolean emailVerified,
+        long monthlySalaryCents
 ) {
     public static UserDto from(AppUser u) {
         return new UserDto(u.getId(), u.getEmail(), u.getFirstName(), u.getLastName(), u.getPhone(),
-                u.getBirthDate(), u.getRole(), u.isEmailVerified());
+                u.getBirthDate(), u.getRole(), u.isEmailVerified(), u.getMonthlySalaryCents());
     }
 }
