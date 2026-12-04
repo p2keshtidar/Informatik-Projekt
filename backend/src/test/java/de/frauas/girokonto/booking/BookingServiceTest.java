@@ -255,6 +255,36 @@ class BookingServiceTest extends IntegrationTestBase {
                 () -> bookingService.lockAccounts(List.of(systemKonto())));
     }
 
+    // V3: Stammdaten für Shop, Kategorien und Musterdepot sind da, neue Buchungstypen sind erlaubt
+    @Test
+    void migrationV3StammdatenUndNeueBuchungstypen() throws Exception {
+        assertEquals(10, jdbc.queryForObject("SELECT COUNT(*) FROM category WHERE owner_id IS NULL", Integer.class));
+        assertEquals(3, jdbc.queryForObject("SELECT COUNT(*) FROM merchant", Integer.class));
+        assertEquals(5, jdbc.queryForObject("SELECT COUNT(*) FROM product", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM product WHERE is_subscription", Integer.class));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM fund", Integer.class));
+        assertEquals(2, jdbc.queryForObject(
+                "SELECT COUNT(*) FROM fund_price WHERE price_cents = 10000", Integer.class));
+        assertEquals("Lebensmittel", jdbc.queryForObject(
+                "SELECT c.name FROM merchant m JOIN category c ON c.id = m.category_id WHERE m.name = 'REWE'",
+                String.class));
+        for (String name : List.of("SPIELGELD", "GEBUEHREN", "HAENDLER", "ZINSEN", "DEPOT")) {
+            assertTrue(accountRepository.findFirstByTypeAndName(AccountType.SYSTEM, name).isPresent(), name);
+        }
+
+        // Gehalt als Beispiel für einen neuen Typ: SPIELGELD → Girokonto, Kategorie als Text
+        RegisteredUser user = registerAndVerify();
+        Long main = mainAccountId(user.userId());
+        Long spielgeld = accountRepository.findFirstByTypeAndName(AccountType.SYSTEM, "SPIELGELD")
+                .orElseThrow().getId();
+        for (BookingType type : List.of(BookingType.SALARY, BookingType.SUBSCRIPTION, BookingType.FEE)) {
+            Booking b = bookingService.book(type, "Test " + type, "v3-" + UUID.randomUUID(), null,
+                    new Line(spielgeld, -100, null), new Line(main, 100, "Einnahmen"));
+            assertEquals(type, b.getType());
+        }
+        assertEquals(START_CREDIT_CENTS + 300, accountRepository.balanceOf(main));
+    }
+
     // Doppelte Buchführung: über alle Konten zusammen ist die Summe immer 0
     @AfterAll
     void summeAllerBuchungszeilenIstNull() {
