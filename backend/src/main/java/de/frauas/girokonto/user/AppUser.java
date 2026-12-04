@@ -52,6 +52,14 @@ public class AppUser {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    // §3.1 monatliches fiktives Gehalt in Cent (V3, Standard 0 = kein Gehalt)
+    @Column(name = "monthly_salary_cents", nullable = false)
+    private long monthlySalaryCents;
+
+    // neue Adresse, solange sie noch nicht mit dem Code bestätigt ist (V4)
+    @Column(name = "pending_email")
+    private String pendingEmail;
+
     @Column(name = "email_verified_at")
     private Instant emailVerifiedAt;
 
@@ -103,9 +111,13 @@ public class AppUser {
     public int getFailedLogins() { return failedLogins; }
     public Instant getLockedUntil() { return lockedUntil; }
     public Instant getEmailVerifiedAt() { return emailVerifiedAt; }
+    public String getPendingEmail() { return pendingEmail; }
+    public long getMonthlySalaryCents() { return monthlySalaryCents; }
     public Instant getCreatedAt() { return createdAt; }
 
     public void setEmail(String email) { this.email = email; }
+    public void setPendingEmail(String pendingEmail) { this.pendingEmail = pendingEmail; }
+    public void setMonthlySalaryCents(long monthlySalaryCents) { this.monthlySalaryCents = monthlySalaryCents; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public void setFirstName(String firstName) { this.firstName = firstName; }
     public void setLastName(String lastName) { this.lastName = lastName; }
