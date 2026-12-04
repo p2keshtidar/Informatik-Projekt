@@ -1,5 +1,9 @@
    # PHD Kontor
 
+[![CI](https://github.com/p2keshtidar/Informatik-Projekt/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/p2keshtidar/Informatik-Projekt/actions/workflows/ci.yml)
+
+PR nur mit grünem CI.
+
 **Smartphone-Konto** – Informatik-Projekt an der Frankfurt University of Applied Sciences (FRA-UAS).
 
 ### Tech Stack

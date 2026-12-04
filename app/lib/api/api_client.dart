@@ -75,7 +75,7 @@ class ApiClient {
     final json = await _post('/api/auth/login', {
       'email': email,
       'password': password,
-      if (code != null) 'code': code,
+      'code': ?code,
     });
     return _loggedIn(json);
   }
