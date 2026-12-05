@@ -49,3 +49,6 @@ app:
     # AES-256-Schlüssel für Kartennummer und CVC (32 Byte, Base64). Im Betrieb über CARD_KEY setzen!
     # Neuen Schlüssel erzeugen: openssl rand -base64 32
     key: ${CARD_KEY:mDtrmTayCRD7N1yBz98N+rDhOzwHC/gHxqFPx7ysZTY=}
+  transfer:
+    # höchstens 5.000,00 € Überweisungen pro Tag und Konto
+    daily-limit-cents: 500000

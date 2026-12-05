@@ -2,7 +2,7 @@ package de.frauas.girokonto.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-// Werte aus application.yml (app.mail.*, app.login.*, app.token.* und app.card.*)
+// Werte aus application.yml (app.mail.*, app.login.*, app.token.*, app.card.* und app.transfer.*)
 public final class SecurityProperties {
 
     private SecurityProperties() {
@@ -23,5 +23,10 @@ public final class SecurityProperties {
     // Schlüssel für AES-256-GCM (Kartennummer, CVC): 32 Byte als Base64
     @ConfigurationProperties(prefix = "app.card")
     public record Card(String key) {
+    }
+
+    // Überweisungen: höchstens so viel pro Tag und Konto (Cent)
+    @ConfigurationProperties(prefix = "app.transfer")
+    public record Transfer(long dailyLimitCents) {
     }
 }
