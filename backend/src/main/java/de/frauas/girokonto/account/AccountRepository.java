@@ -29,4 +29,28 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     @Query(value = "SELECT COALESCE(SUM(amount_cents), 0) FROM booking_line WHERE account_id = :accountId",
             nativeQuery = true)
     long balanceOf(@Param("accountId") Long accountId);
+
+    // Überweisung: das Girokonto eines Nutzers
+    Optional<Account> findByOwnerIdAndType(Long ownerId, AccountType type);
+
+    Optional<Account> findByIban(String iban);
+
+    // Überweisung: Girokonto eines aktiven (bestätigten, nicht gelöschten) Nutzers finden
+    @Query(value = """
+            SELECT a.* FROM account a JOIN app_user u ON u.id = a.owner_id
+             WHERE a.type = 'MAIN' AND u.deleted_at IS NULL AND u.email_verified_at IS NOT NULL
+               AND a.iban = :iban""", nativeQuery = true)
+    Optional<Account> findActiveMainByIban(@Param("iban") String iban);
+
+    @Query(value = """
+            SELECT a.* FROM account a JOIN app_user u ON u.id = a.owner_id
+             WHERE a.type = 'MAIN' AND u.deleted_at IS NULL AND u.email_verified_at IS NOT NULL
+               AND lower(u.email) = :email""", nativeQuery = true)
+    Optional<Account> findActiveMainByEmail(@Param("email") String email);
+
+    @Query(value = """
+            SELECT a.* FROM account a JOIN app_user u ON u.id = a.owner_id
+             WHERE a.type = 'MAIN' AND u.deleted_at IS NULL AND u.email_verified_at IS NOT NULL
+               AND u.phone = :phone""", nativeQuery = true)
+    Optional<Account> findActiveMainByPhone(@Param("phone") String phone);
 }

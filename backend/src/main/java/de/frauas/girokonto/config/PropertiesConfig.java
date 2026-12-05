@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 @EnableConfigurationProperties({SecurityProperties.Mail.class, SecurityProperties.Login.class,
-        SecurityProperties.Token.class, SecurityProperties.Card.class})
+        SecurityProperties.Token.class, SecurityProperties.Card.class,
+        SecurityProperties.Transfer.class})
 public class PropertiesConfig {
 }

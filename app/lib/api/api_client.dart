@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
 import '../models/user.dart';
+import '../models/booking.dart';
 import 'token_store.dart';
 
 class ApiException implements Exception {
@@ -84,6 +85,41 @@ class ApiClient {
 
   Future<void> resetPassword(String email, String code, String newPassword) =>
       _post('/api/auth/password/reset', {'email': email, 'code': code, 'newPassword': newPassword});
+
+  // ---------- Umsätze + Überweisung (DA1) ----------
+
+  // Seite 0, 1, 2 ... mit optionaler Suche q
+  Future<BookingPage> bookings(int accountId, {String? q, int page = 0}) async {
+    final query = Uri(queryParameters: {
+      'page': '$page',
+      if (q != null && q.isNotEmpty) 'q': q,
+    }).query;
+    final json = await _get('/api/accounts/$accountId/bookings?$query');
+    return BookingPage.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<BookingDetail> booking(int id) async =>
+      BookingDetail.fromJson(await _get('/api/bookings/$id') as Map<String, dynamic>);
+
+  // IBAN, E-Mail oder Telefon -> Name + maskierte IBAN (404: kein PHD-Kontor-Nutzer)
+  Future<Recipient> checkRecipient(String recipient) async => Recipient.fromJson(
+      await _post('/api/transfers/check', {'recipient': recipient}) as Map<String, dynamic>);
+
+  // Gleicher idempotencyKey zweimal = nur eine Buchung. Antwort: neuer Kontostand
+  Future<int> transfer({
+    required String recipient,
+    required int amountCents,
+    required String purpose,
+    required String idempotencyKey,
+  }) async {
+    final json = await _post('/api/transfers', {
+      'recipient': recipient,
+      'amountCents': amountCents,
+      'purpose': purpose,
+      'idempotencyKey': idempotencyKey,
+    }) as Map<String, dynamic>;
+    return json['newBalanceCents'] as int;
+  }
 
   // Konten des angemeldeten Nutzers (der Server erkennt ihn am Token)
   Future<List<Account>> accounts() async {
