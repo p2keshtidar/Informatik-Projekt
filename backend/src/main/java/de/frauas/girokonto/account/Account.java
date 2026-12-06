@@ -65,4 +65,9 @@ public class Account {
     public String getIban() { return iban; }
     public String getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+
+    // z. B. Sparkonto nach dem Auflösen des Sparplans
+    public void close() {
+        this.status = "CLOSED";
+    }
 }

@@ -63,6 +63,7 @@ public class AccountService {
             throw ApiException.notFound("Nutzer nicht gefunden");
         }
         return accounts.findByOwnerIdOrderById(userId).stream()
+                .filter(a -> !"CLOSED".equals(a.getStatus()))   // aufgelöste Sparkonten nicht mehr zeigen
                 .map(a -> new AccountDto(a.getId(), a.getType(), a.getName(), a.getIban(),
                         accounts.balanceOf(a.getId())))
                 .toList();
