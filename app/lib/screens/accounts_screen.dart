@@ -2,41 +2,64 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../models/account.dart';
+import '../models/booking.dart';
 import '../models/user.dart';
 import '../util/money.dart';
-import 'login_screen.dart';
+import 'notifications_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
   final User? user;
+  final ApiClient? api;
 
-  const AccountsScreen({super.key, this.user});
+  const AccountsScreen({super.key, this.user, this.api});
 
   @override
   State<AccountsScreen> createState() => _AccountsScreenState();
 }
 
 class _AccountsScreenState extends State<AccountsScreen> {
-  final _api = ApiClient();
+  late final ApiClient _api = widget.api ?? ApiClient();
   late Future<List<Account>> _accounts;
+  late Future<List<BookingItem>> _latest;
+  late Future<int> _unread;
 
   @override
   void initState() {
     super.initState();
+    _load();
+  }
+
+  void _load() {
     _accounts = _api.accounts();
+    _latest = _loadLatest();
+    _unread = _api.unreadCount();
+  }
+
+  Future<List<BookingItem>> _loadLatest() async {
+    try {
+      final accounts = await _accounts;
+      final main = accounts.where((a) => a.type == 'MAIN');
+      if (main.isEmpty) return [];
+      final page = await _api.bookings(main.first.id);
+      return page.items.take(5).toList();
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<void> _reload() async {
-    setState(() => _accounts = _api.accounts());
+    setState(_load);
     await _accounts;
   }
 
-  Future<void> _logout() async {
-    await ApiClient.clearTokens();
-    if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (_) => false,
+  Future<void> _openNotifications() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => NotificationsScreen(api: _api)),
     );
+    if (!mounted) return;
+    setState(() {
+      _unread = _api.unreadCount();
+    });
   }
 
   @override
@@ -45,10 +68,20 @@ class _AccountsScreenState extends State<AccountsScreen> {
       appBar: AppBar(
         title: Text(widget.user == null ? 'Meine Konten' : 'Hallo ${widget.user!.firstName}'),
         actions: [
-          IconButton(
-            onPressed: _logout,
-            icon: const Icon(Icons.logout),
-            tooltip: 'Abmelden',
+          FutureBuilder<int>(
+            future: _unread,
+            builder: (context, snapshot) {
+              final count = snapshot.data ?? 0;
+              return IconButton(
+                onPressed: _openNotifications,
+                tooltip: 'Benachrichtigungen',
+                icon: Badge(
+                  isLabelVisible: count > 0,
+                  label: Text('$count'),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -71,9 +104,44 @@ class _AccountsScreenState extends State<AccountsScreen> {
             final accounts = snapshot.data!;
             return ListView(
               padding: const EdgeInsets.all(16),
-              children: [for (final a in accounts) _AccountCard(account: a)],
+              children: [
+                _TotalCard(totalCents: totalCents(accounts)),
+                const SizedBox(height: 8),
+                for (final a in accounts) _AccountCard(account: a),
+                const SizedBox(height: 16),
+                Text('Letzte 5 Buchungen', style: Theme.of(context).textTheme.titleMedium),
+                _LatestBookings(future: _latest),
+              ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _TotalCard extends StatelessWidget {
+  final int totalCents;
+
+  const _TotalCard({required this.totalCents});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      color: scheme.primary,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Gesamtvermögen', style: TextStyle(color: scheme.onPrimary)),
+            const SizedBox(height: 8),
+            Text(
+              formatCents(totalCents),
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: scheme.onPrimary),
+            ),
+          ],
         ),
       ),
     );
@@ -102,6 +170,42 @@ class _AccountCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _LatestBookings extends StatelessWidget {
+  final Future<List<BookingItem>> future;
+
+  const _LatestBookings({required this.future});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<BookingItem>>(
+      future: future,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) return const SizedBox();
+        final items = snapshot.data ?? [];
+        if (items.isEmpty) {
+          return const Padding(
+            padding: EdgeInsets.all(8),
+            child: Text('Noch keine Buchungen'),
+          );
+        }
+        return Column(
+          children: [
+            for (final b in items)
+              ListTile(
+                title: Text(b.counterpartyName.isEmpty ? b.description : b.counterpartyName),
+                subtitle: Text('${b.bookedAt.day}.${b.bookedAt.month}.${b.bookedAt.year}'),
+                trailing: Text(
+                  formatCents(b.amountCents),
+                  style: TextStyle(color: b.amountCents < 0 ? Colors.red : Colors.green),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

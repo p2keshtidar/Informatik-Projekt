@@ -1,3 +1,5 @@
+import '../models/account.dart';
+
 // Beträge kommen als Cent (int) vom Server: 123456 -> "1.234,56 €"
 String formatCents(int cents) {
   final negative = cents < 0;
@@ -38,3 +40,7 @@ int? parseEuro(String input) {
   final cents = (m.group(2) ?? '').padRight(2, '0');
   return int.parse(m.group(1)!) * 100 + int.parse(cents);
 }
+
+// Gesamtvermögen = Summe aller Salden (Kreditkonto ist schon negativ)
+int totalCents(List<Account> accounts) =>
+    accounts.fold(0, (sum, a) => sum + a.balanceCents);
