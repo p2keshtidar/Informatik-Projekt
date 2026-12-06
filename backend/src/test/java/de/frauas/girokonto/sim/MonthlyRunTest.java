@@ -72,6 +72,8 @@ class MonthlyRunTest extends IntegrationTestBase {
     void uhrZuruecksetzen() {
         jdbc.update("UPDATE sim_clock SET offset_days = 0 WHERE id = 1");
         jdbc.update("DELETE FROM job_run");
+        // Kurse aus dem Monatslauf wieder weg, damit die Sparplan-Tests feste Kurse haben
+        jdbc.update("DELETE FROM fund_price WHERE period <> (SELECT MIN(period) FROM fund_price)");
         monthlyRun.loadOffset();
     }
 
@@ -113,14 +115,14 @@ class MonthlyRunTest extends IntegrationTestBase {
 
     @Test
     void jobsLaufenInDerRichtigenReihenfolge() {
-        assertEquals(List.of("TEST_FIRST", "SALARY", "TEST_LAST"), monthlyRun.jobNames());
+        assertEquals(List.of("TEST_FIRST", "SALARY", "TEST_LAST", "SAVINGS_RATE", "FUND_PRICE"), monthlyRun.jobNames());
     }
 
     @Test
     void schonGelaufeneJobsLaufenNichtNochmal() {
         List<String> erste = monthlyRun.runDueJobs().jobsRun();
         List<String> zweite = monthlyRun.runDueJobs().jobsRun();
-        assertEquals(3, erste.size());
+        assertEquals(5, erste.size());
         assertEquals(List.of(), zweite);
     }
 
