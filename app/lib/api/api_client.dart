@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
+import '../models/app_notification.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
 import 'token_store.dart';
@@ -129,6 +130,62 @@ class ApiClient {
         .toList();
   }
 
+  // ---------- Profil + Benachrichtigungen (H3) ----------
+
+  Future<User> me() async => User.fromJson(await _get('/api/users/me') as Map<String, dynamic>);
+
+  Future<User> updateProfile({
+    required String firstName,
+    required String lastName,
+    required String phone,
+    required DateTime birthDate,
+  }) async {
+    final json = await _put('/api/users/me', {
+      'firstName': firstName,
+      'lastName': lastName,
+      'phone': phone,
+      'birthDate': birthDate.toIso8601String().substring(0, 10),
+    });
+    return User.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<User> changePassword(String currentPassword, String newPassword) async =>
+      _loggedIn(await _put('/api/users/me/password', {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      }));
+
+  Future<void> requestEmailChange(String newEmail) =>
+      _put('/api/users/me/email', {'email': newEmail});
+
+  Future<User> confirmEmailChange(String code) async => User.fromJson(
+      await _post('/api/users/me/email/confirm', {'code': code}) as Map<String, dynamic>);
+
+  Future<User> changeSalary(int cents) async => User.fromJson(
+      await _put('/api/users/me/salary', {'monthlySalaryCents': cents}) as Map<String, dynamic>);
+
+  Future<void> logout() async {
+    final token = await _tokens.readRefreshToken();
+    try {
+      if (token != null) await _post('/api/auth/logout', {'refreshToken': token});
+    } catch (_) {
+      // offline: lokal trotzdem abmelden
+    }
+    await _tokens.clear();
+  }
+
+  Future<List<AppNotification>> notifications() async {
+    final body = await _get('/api/notifications');
+    return (body as List)
+        .map((e) => AppNotification.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<int> unreadCount() async =>
+      (await _get('/api/notifications/unread-count') as Map<String, dynamic>)['count'] as int;
+
+  Future<void> markRead(int id) => _post('/api/notifications/$id/read', {});
+
   // Antwort von Login, Bestätigung und Refresh: { accessToken, refreshToken, user }
   Future<User> _loggedIn(dynamic json) async {
     final map = json as Map<String, dynamic>;
@@ -142,6 +199,10 @@ class ApiClient {
   Future<dynamic> _post(String path, Map<String, dynamic> data) => _send(
       path,
       () async => _http.post(_uri(path), headers: await _headers(), body: jsonEncode(data)));
+
+  Future<dynamic> _put(String path, Map<String, dynamic> data) => _send(
+      path,
+      () async => _http.put(_uri(path), headers: await _headers(), body: jsonEncode(data)));
 
   // Jeder Request schickt den Token mit. Bei 401 einmal /api/auth/refresh und den Request
   // wiederholen, klappt das nicht: Tokens löschen und zurück zum Login.

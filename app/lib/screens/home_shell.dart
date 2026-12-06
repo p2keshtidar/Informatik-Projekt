@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/user.dart';
 import 'accounts_screen.dart';
 import 'bookings_screen.dart';
+import 'profile_screen.dart';
 import 'transfer_screen.dart';
 
 class HomeShell extends StatefulWidget {
@@ -23,7 +24,7 @@ class _HomeShellState extends State<HomeShell> {
       AccountsScreen(user: widget.user),
       const BookingsScreen(),
       const TransferScreen(),
-      const ComingSoon(title: 'Profil'),
+      const ProfileScreen(),
     ];
 
     return Scaffold(
