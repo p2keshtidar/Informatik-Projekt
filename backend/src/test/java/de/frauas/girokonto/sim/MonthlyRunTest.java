@@ -115,14 +115,14 @@ class MonthlyRunTest extends IntegrationTestBase {
 
     @Test
     void jobsLaufenInDerRichtigenReihenfolge() {
-        assertEquals(List.of("TEST_FIRST", "SALARY", "TEST_LAST", "SAVINGS_RATE", "FUND_PRICE"), monthlyRun.jobNames());
+        assertEquals(List.of("TEST_FIRST", "SALARY", "TEST_LAST", "SAVINGS_RATE", "SUBSCRIPTION", "FUND_PRICE"), monthlyRun.jobNames());
     }
 
     @Test
     void schonGelaufeneJobsLaufenNichtNochmal() {
         List<String> erste = monthlyRun.runDueJobs().jobsRun();
         List<String> zweite = monthlyRun.runDueJobs().jobsRun();
-        assertEquals(5, erste.size());
+        assertEquals(6, erste.size());
         assertEquals(List.of(), zweite);
     }
 
