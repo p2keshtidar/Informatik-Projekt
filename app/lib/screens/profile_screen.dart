@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../models/user.dart';
 import '../util/money.dart';
 import '../util/password_rules.dart';
+import '../widgets/copy_button.dart';
 import '../widgets/password_checklist.dart';
 import 'login_screen.dart';
 
@@ -197,22 +198,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.person),
-                title: Text('${u.firstName} ${u.lastName}'),
-                subtitle: Text(u.phone),
+                title: Row(
+                  children: [
+                    Flexible(child: Text('${u.firstName} ${u.lastName}')),
+                    CopyButton(text: '${u.firstName} ${u.lastName}', label: 'Name'),
+                  ],
+                ),
+                subtitle: Row(
+                  children: [
+                    Text(u.phone),
+                    CopyButton(text: u.phone, label: 'Telefon'),
+                  ],
+                ),
                 trailing: const Icon(Icons.edit),
                 onTap: () => _editData(u),
               ),
               ListTile(
                 leading: const Icon(Icons.cake),
                 title: const Text('Geburtsdatum'),
-                subtitle: Text(u.birthDate == null ? '-' : _date(u.birthDate!)),
+                subtitle: Row(
+                  children: [
+                    Text(u.birthDate == null ? '-' : _date(u.birthDate!)),
+                    if (u.birthDate != null)
+                      CopyButton(text: _date(u.birthDate!), label: 'Geburtsdatum'),
+                  ],
+                ),
                 trailing: const Icon(Icons.edit),
                 onTap: () => _editData(u),
               ),
               ListTile(
                 leading: const Icon(Icons.mail),
                 title: const Text('E-Mail'),
-                subtitle: Text(u.email),
+                subtitle: Row(
+                  children: [
+                    Flexible(child: Text(u.email)),
+                    CopyButton(text: u.email, label: 'E-Mail'),
+                  ],
+                ),
                 trailing: const Icon(Icons.edit),
                 onTap: _editEmail,
               ),
