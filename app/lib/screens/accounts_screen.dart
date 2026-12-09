@@ -6,6 +6,7 @@ import '../models/booking.dart';
 import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../util/money.dart';
+import '../widgets/copy_button.dart';
 import 'notifications_screen.dart';
 import 'savings_screen.dart';
 
@@ -201,7 +202,13 @@ class _AccountCard extends StatelessWidget {
           children: [
             Text(account.name, style: text.titleMedium),
             const SizedBox(height: 4),
-            Text(formatIban(account.iban), style: text.bodySmall),
+            Row(
+              children: [
+                Text(formatIban(account.iban), style: text.bodySmall),
+                // kopiert die IBAN ohne Leerzeichen, passt direkt ins Überweisen-Feld
+                CopyButton(text: account.iban, label: 'IBAN'),
+              ],
+            ),
             const SizedBox(height: 16),
             Text(formatCents(account.balanceCents), style: text.headlineSmall),
           ],
