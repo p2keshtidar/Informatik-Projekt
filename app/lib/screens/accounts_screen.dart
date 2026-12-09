@@ -6,6 +6,7 @@ import '../models/booking.dart';
 import '../models/user.dart';
 import '../util/money.dart';
 import 'notifications_screen.dart';
+import 'savings_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
   final User? user;
@@ -107,6 +108,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
               children: [
                 _TotalCard(totalCents: totalCents(accounts)),
                 const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.savings_outlined),
+                    title: const Text('Sparpläne'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => SavingsScreen(api: _api)),
+                    ),
+                  ),
+                ),
                 for (final a in accounts) _AccountCard(account: a),
                 const SizedBox(height: 16),
                 Text('Letzte 5 Buchungen', style: Theme.of(context).textTheme.titleMedium),

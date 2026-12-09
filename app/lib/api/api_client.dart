@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
 import '../models/app_notification.dart';
+import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
 import 'token_store.dart';
@@ -186,6 +187,43 @@ class ApiClient {
 
   Future<void> markRead(int id) => _post('/api/notifications/$id/read', {});
 
+  // ---------- Sparpläne (H4a) ----------
+  Future<List<SavingsPlan>> savings() async {
+    final body = await _get('/api/savings');
+    return (body as List).map((e) => SavingsPlan.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  // nur rechnen, nichts anlegen
+  Future<SavingsForecast> forecast(
+          {required int targetCents,
+          required int rateCents,
+          required String risk,
+          required int day}) async =>
+      SavingsForecast.fromJson(await _post('/api/savings/forecast', {
+        'targetCents': targetCents,
+        'monthlyRateCents': rateCents,
+        'riskLevel': risk,
+        'executionDay': day,
+      }) as Map<String, dynamic>);
+
+  Future<SavingsPlan> createSavings(
+          {required String name,
+          required int targetCents,
+          required int rateCents,
+          required String risk,
+          required int day}) async =>
+      SavingsPlan.fromJson(await _post('/api/savings', {
+        'name': name,
+        'targetCents': targetCents,
+        'monthlyRateCents': rateCents,
+        'riskLevel': risk,
+        'executionDay': day,
+      }) as Map<String, dynamic>);
+
+  // Auflösen: alles zurück aufs Girokonto, Antwort = ausgezahlter Betrag
+  Future<int> closeSavings(int id) async =>
+      (await _delete('/api/savings/$id') as Map<String, dynamic>)['paidOutCents'] as int;
+
   // Antwort von Login, Bestätigung und Refresh: { accessToken, refreshToken, user }
   Future<User> _loggedIn(dynamic json) async {
     final map = json as Map<String, dynamic>;
@@ -203,6 +241,9 @@ class ApiClient {
   Future<dynamic> _put(String path, Map<String, dynamic> data) => _send(
       path,
       () async => _http.put(_uri(path), headers: await _headers(), body: jsonEncode(data)));
+
+  Future<dynamic> _delete(String path) =>
+      _send(path, () async => _http.delete(_uri(path), headers: await _headers()));
 
   // Jeder Request schickt den Token mit. Bei 401 einmal /api/auth/refresh und den Request
   // wiederholen, klappt das nicht: Tokens löschen und zurück zum Login.
