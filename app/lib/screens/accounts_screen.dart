@@ -81,6 +81,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
       appBar: AppBar(
         title: Text(widget.user == null ? 'Meine Konten' : 'Hallo ${widget.user!.firstName}'),
         actions: [
+          // Aktualisieren-Knopf: lädt Konten, Buchungen, Glocke und Sparpläne neu
+          IconButton(
+            onPressed: _reload,
+            tooltip: 'Aktualisieren',
+            icon: const Icon(Icons.refresh),
+          ),
           FutureBuilder<int>(
             future: _unread,
             builder: (context, snapshot) {
