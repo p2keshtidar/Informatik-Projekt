@@ -26,7 +26,14 @@ void main() {
             ])),
             200);
       }
-      // alles andere (Buchungen, Glocke, Sparpläne) ist für diesen Test egal
+      // Glocke und Sparpläne bekommen eine gültige Antwort
+      if (req.url.path == '/api/notifications/unread-count') {
+        return http.Response('{"count":0}', 200);
+      }
+      if (req.url.path == '/api/savings') {
+        return http.Response('[]', 200);
+      }
+      // nur noch die Buchungen bekommen 404 (das fängt das Dashboard selbst ab)
       return http.Response('', 404);
     }));
     await tester.pumpWidget(MaterialApp(home: AccountsScreen(api: api)));
