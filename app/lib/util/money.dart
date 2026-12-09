@@ -1,4 +1,5 @@
 import '../models/account.dart';
+import '../models/savings_plan.dart';
 
 // Beträge kommen als Cent (int) vom Server: 123456 -> "1.234,56 €"
 String formatCents(int cents) {
@@ -44,3 +45,8 @@ int? parseEuro(String input) {
 // Gesamtvermögen = Summe aller Salden (Kreditkonto ist schon negativ)
 int totalCents(List<Account> accounts) =>
     accounts.fold(0, (sum, a) => sum + a.balanceCents);
+
+// Gesamtvermögen inkl. Musterdepot (§2): Salden aller Konten + Depotwert aller Sparpläne.
+// Das Sparguthaben steckt schon im Saldo des Sparkontos, deshalb kommt nur der Depotwert dazu.
+int totalWithDepot(List<Account> accounts, List<SavingsPlan> plans) =>
+    totalCents(accounts) + plans.fold(0, (sum, p) => sum + p.depotValueCents);

@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../models/account.dart';
 import '../models/booking.dart';
+import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../util/money.dart';
 import 'notifications_screen.dart';
+import 'savings_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
   final User? user;
@@ -22,6 +24,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
   late Future<List<Account>> _accounts;
   late Future<List<BookingItem>> _latest;
   late Future<int> _unread;
+  late Future<List<SavingsPlan>> _plans;
 
   @override
   void initState() {
@@ -33,6 +36,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
     _accounts = _api.accounts();
     _latest = _loadLatest();
     _unread = _api.unreadCount();
+    _plans = _loadPlans();
+  }
+
+  // Sparpläne für den Depotwert im Gesamtvermögen, bei Fehler einfach ohne Depot
+  Future<List<SavingsPlan>> _loadPlans() async {
+    try {
+      return await _api.savings();
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<List<BookingItem>> _loadLatest() async {
@@ -68,6 +81,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
       appBar: AppBar(
         title: Text(widget.user == null ? 'Meine Konten' : 'Hallo ${widget.user!.firstName}'),
         actions: [
+          // Aktualisieren-Knopf: lädt Konten, Buchungen, Glocke und Sparpläne neu
+          IconButton(
+            onPressed: _reload,
+            tooltip: 'Aktualisieren',
+            icon: const Icon(Icons.refresh),
+          ),
           FutureBuilder<int>(
             future: _unread,
             builder: (context, snapshot) {
@@ -105,8 +124,26 @@ class _AccountsScreenState extends State<AccountsScreen> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _TotalCard(totalCents: totalCents(accounts)),
+                FutureBuilder<List<SavingsPlan>>(
+                  future: _plans,
+                  builder: (context, snap) =>
+                      _TotalCard(totalCents: totalWithDepot(accounts, snap.data ?? [])),
+                ),
                 const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.savings_outlined),
+                    title: const Text('Sparpläne'),
+                    trailing: const Icon(Icons.chevron_right),
+                    // nach dem Zurückkommen neu laden (z. B. nach "Auflösen" ist das Geld auf dem Girokonto)
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => SavingsScreen(api: _api)),
+                      );
+                      if (mounted) _reload();
+                    },
+                  ),
+                ),
                 for (final a in accounts) _AccountCard(account: a),
                 const SizedBox(height: 16),
                 Text('Letzte 5 Buchungen', style: Theme.of(context).textTheme.titleMedium),
