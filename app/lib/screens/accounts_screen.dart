@@ -113,9 +113,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     leading: const Icon(Icons.savings_outlined),
                     title: const Text('Sparpläne'),
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => SavingsScreen(api: _api)),
-                    ),
+                    // nach dem Zurückkommen neu laden (z. B. nach "Auflösen" ist das Geld auf dem Girokonto)
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => SavingsScreen(api: _api)),
+                      );
+                      if (mounted) _reload();
+                    },
                   ),
                 ),
                 for (final a in accounts) _AccountCard(account: a),
