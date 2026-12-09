@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../models/account.dart';
 import '../models/booking.dart';
+import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../util/money.dart';
 import 'notifications_screen.dart';
@@ -23,6 +24,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
   late Future<List<Account>> _accounts;
   late Future<List<BookingItem>> _latest;
   late Future<int> _unread;
+  late Future<List<SavingsPlan>> _plans;
 
   @override
   void initState() {
@@ -34,6 +36,16 @@ class _AccountsScreenState extends State<AccountsScreen> {
     _accounts = _api.accounts();
     _latest = _loadLatest();
     _unread = _api.unreadCount();
+    _plans = _loadPlans();
+  }
+
+  // Sparpläne für den Depotwert im Gesamtvermögen, bei Fehler einfach ohne Depot
+  Future<List<SavingsPlan>> _loadPlans() async {
+    try {
+      return await _api.savings();
+    } catch (_) {
+      return [];
+    }
   }
 
   Future<List<BookingItem>> _loadLatest() async {
@@ -106,7 +118,11 @@ class _AccountsScreenState extends State<AccountsScreen> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                _TotalCard(totalCents: totalCents(accounts)),
+                FutureBuilder<List<SavingsPlan>>(
+                  future: _plans,
+                  builder: (context, snap) =>
+                      _TotalCard(totalCents: totalWithDepot(accounts, snap.data ?? [])),
+                ),
                 const SizedBox(height: 8),
                 Card(
                   child: ListTile(
