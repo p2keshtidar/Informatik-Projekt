@@ -7,6 +7,7 @@ import '../models/app_notification.dart';
 import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
+import '../models/shop.dart';
 import 'token_store.dart';
 
 class ApiException implements Exception {
@@ -122,6 +123,37 @@ class ApiClient {
     }) as Map<String, dynamic>;
     return json['newBalanceCents'] as int;
   }
+  
+  // ---------- Online-Shop (DA3a) ----------
+
+  Future<List<Merchant>> merchants() async {
+    final body = await _get('/api/shop/merchants');
+    return (body as List)
+        .map((e) => Merchant.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<List<Product>> products(int merchantId) async {
+    final body = await _get('/api/shop/merchants/$merchantId/products');
+    return (body as List)
+        .map((e) => Product.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  // Kaufen mit der Karte, Antwort: neuer Kontostand
+  Future<int> purchase({required int productId, required String idempotencyKey}) async =>
+      (await _post('/api/shop/purchases',
+              {'productId': productId, 'idempotencyKey': idempotencyKey})
+          as Map<String, dynamic>)['newBalanceCents'] as int;
+
+  Future<List<Subscription>> subscriptions() async {
+    final body = await _get('/api/shop/subscriptions');
+    return (body as List)
+        .map((e) => Subscription.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> cancelSubscription(int id) => _delete('/api/shop/subscriptions/$id');
 
   // Konten des angemeldeten Nutzers (der Server erkennt ihn am Token)
   Future<List<Account>> accounts() async {

@@ -9,6 +9,7 @@ import '../util/money.dart';
 import '../widgets/copy_button.dart';
 import 'notifications_screen.dart';
 import 'savings_screen.dart';
+import 'shop_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
   final User? user;
@@ -82,6 +83,13 @@ class _AccountsScreenState extends State<AccountsScreen> {
       appBar: AppBar(
         title: Text(widget.user == null ? 'Meine Konten' : 'Hallo ${widget.user!.firstName}'),
         actions: [
+          IconButton(
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => ShopScreen(api: _api)))
+                .then((_) => _reload()),
+            icon: const Icon(Icons.shopping_bag_outlined),
+            tooltip: 'Shop',
+          ),
           // Aktualisieren-Knopf: lädt Konten, Buchungen, Glocke und Sparpläne neu
           IconButton(
             onPressed: _reload,
