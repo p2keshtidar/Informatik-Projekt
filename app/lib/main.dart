@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api/api_client.dart';
+import 'l10n/language.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
-void main() {
-  runApp(const GirokontoApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Language.load(); // zuletzt gewählte Sprache (DE oder EN)
+  runApp(LanguageScope(child: const GirokontoApp()));
 }
 
 class GirokontoApp extends StatefulWidget {
@@ -34,34 +38,40 @@ class _GirokontoAppState extends State<GirokontoApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'PHD Kontor',
-      navigatorKey: navigatorKey,
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF1F6B52),
-        useMaterial3: true,
-        scaffoldBackgroundColor: const Color(0xFFF6F8F7),
-        appBarTheme: const AppBarTheme(centerTitle: true),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
+    return ValueListenableBuilder<Locale>(
+      valueListenable: Language.notifier,
+      builder: (context, locale, _) => MaterialApp(
+        title: 'PHD Kontor',
+        navigatorKey: navigatorKey,
+        debugShowCheckedModeBanner: false,
+        locale: locale,
+        supportedLocales: Language.supported,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: ThemeData(
+          colorSchemeSeed: const Color(0xFF1F6B52),
+          useMaterial3: true,
+          scaffoldBackgroundColor: const Color(0xFFF6F8F7),
+          appBarTheme: const AppBarTheme(centerTitle: true),
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
         ),
-      ),
-      home: FutureBuilder<bool>(
-        future: _loggedIn,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Scaffold(body: Center(child: CircularProgressIndicator()));
-          }
-          if (snapshot.data == true) {
-            return const HomeShell();
-          }
-          return const LoginScreen();
-        },
+        home: FutureBuilder<bool>(
+          future: _loggedIn,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Scaffold(body: Center(child: CircularProgressIndicator()));
+            }
+            if (snapshot.data == true) {
+              return const HomeShell();
+            }
+            return const LoginScreen();
+          },
+        ),
       ),
     );
   }

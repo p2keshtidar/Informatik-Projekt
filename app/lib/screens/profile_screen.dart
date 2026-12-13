@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/strings.dart';
 import '../models/user.dart';
 import '../util/money.dart';
 import '../util/password_rules.dart';
 import '../widgets/copy_button.dart';
+import '../widgets/language_switch.dart';
 import '../widgets/password_checklist.dart';
 import 'login_screen.dart';
 
@@ -20,6 +22,8 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late final ApiClient _api = widget.api ?? ApiClient();
   late Future<User> _user = _api.me();
+
+  S get s => S.of(context);
 
   void _show(String text) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -73,10 +77,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Abbrechen')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(s.cancel)),
           FilledButton(
             onPressed: () => Navigator.pop(context, [for (final c in controllers) c.text.trim()]),
-            child: const Text('Speichern'),
+            child: Text(s.save),
           ),
         ],
       ),
@@ -85,23 +89,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _editData(User u) async {
     final v = await _ask(
-      'Daten ändern',
-      ['Vorname', 'Nachname', 'Telefon', 'Geburtsdatum (TT.MM.JJJJ)'],
+      s.editData,
+      [s.firstName, s.lastName, s.phone, s.birthDateHint],
       initial: [u.firstName, u.lastName, u.phone, u.birthDate == null ? '' : _date(u.birthDate!)],
     );
     if (v == null || !mounted) return;
     final birth = _parseDate(v[3]);
     if (birth == null) {
-      _show('Geburtsdatum bitte als TT.MM.JJJJ eingeben');
+      _show(s.birthDateInvalid);
       return;
     }
     await _run(
         () => _api.updateProfile(firstName: v[0], lastName: v[1], phone: v[2], birthDate: birth),
-        'Daten gespeichert');
+        s.dataSaved);
   }
 
   Future<void> _editEmail() async {
-    final v = await _ask('Neue E-Mail', ['E-Mail'], keyboard: TextInputType.emailAddress);
+    final v = await _ask(s.newEmail, [s.email], keyboard: TextInputType.emailAddress);
     if (v == null) return;
     try {
       await _api.requestEmailChange(v[0]);
@@ -110,10 +114,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       return;
     }
     if (!mounted) return;
-    final code = await _ask('Code aus der Mail an ${v[0]}', ['6-stelliger Code'],
+    final code = await _ask(s.codeSentTo(v[0]), [s.sixDigitCode],
         keyboard: TextInputType.number);
-    if (code == null) return;
-    await _run(() => _api.confirmEmailChange(code[0]), 'E-Mail geändert');
+    if (code == null || !mounted) return;
+    await _run(() => _api.confirmEmailChange(code[0]), s.emailChanged);
   }
 
   Future<void> _editPassword(User u) async {
@@ -124,7 +128,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialog) => AlertDialog(
-          title: const Text('Passwort ändern'),
+          title: Text(s.changePassword),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -132,13 +136,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 TextField(
                   controller: current,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Aktuelles Passwort'),
+                  decoration: InputDecoration(labelText: s.currentPassword),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: next,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'Neues Passwort'),
+                  decoration: InputDecoration(labelText: s.newPassword),
                   onChanged: (_) => setDialog(() {}),
                 ),
                 const SizedBox(height: 12),
@@ -147,30 +151,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Abbrechen')),
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(s.cancel)),
             FilledButton(
               onPressed: isPasswordOk(next.text, personal) ? () => Navigator.pop(context, true) : null,
-              child: const Text('Speichern'),
+              child: Text(s.save),
             ),
           ],
         ),
       ),
     );
     if (ok != true || !mounted) return;
-    await _run(() => _api.changePassword(current.text, next.text), 'Passwort geändert');
+    await _run(() => _api.changePassword(current.text, next.text), s.passwordChanged);
   }
 
   Future<void> _editSalary(User u) async {
-    final v = await _ask('Monatliches Gehalt in Euro', ['z. B. 2500'],
+    final v = await _ask(s.salaryInEuro, [s.salaryExample],
         initial: [formatCents(u.monthlySalaryCents).replaceAll(' €', '')],
         keyboard: TextInputType.number);
     if (v == null || !mounted) return;
     final cents = parseEuro(v[0]);
     if (cents == null) {
-      _show('Bitte einen gültigen Betrag eingeben');
+      _show(s.invalidAmount);
       return;
     }
-    await _run(() => _api.changeSalary(cents), 'Gehalt gespeichert');
+    await _run(() => _api.changeSalary(cents), s.salarySaved);
   }
 
   Future<void> _logout() async {
@@ -185,7 +189,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: AppBar(title: Text(s.profile)),
       body: FutureBuilder<User>(
         future: _user,
         builder: (context, snapshot) {
@@ -201,13 +205,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: Row(
                   children: [
                     Flexible(child: Text('${u.firstName} ${u.lastName}')),
-                    CopyButton(text: '${u.firstName} ${u.lastName}', label: 'Name'),
+                    CopyButton(text: '${u.firstName} ${u.lastName}', label: s.name),
                   ],
                 ),
                 subtitle: Row(
                   children: [
                     Text(u.phone),
-                    CopyButton(text: u.phone, label: 'Telefon'),
+                    CopyButton(text: u.phone, label: s.phone),
                   ],
                 ),
                 trailing: const Icon(Icons.edit),
@@ -215,12 +219,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.cake),
-                title: const Text('Geburtsdatum'),
+                title: Text(s.birthDate),
                 subtitle: Row(
                   children: [
                     Text(u.birthDate == null ? '-' : _date(u.birthDate!)),
                     if (u.birthDate != null)
-                      CopyButton(text: _date(u.birthDate!), label: 'Geburtsdatum'),
+                      CopyButton(text: _date(u.birthDate!), label: s.birthDate),
                   ],
                 ),
                 trailing: const Icon(Icons.edit),
@@ -228,11 +232,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.mail),
-                title: const Text('E-Mail'),
+                title: Text(s.email),
                 subtitle: Row(
                   children: [
                     Flexible(child: Text(u.email)),
-                    CopyButton(text: u.email, label: 'E-Mail'),
+                    CopyButton(text: u.email, label: s.email),
                   ],
                 ),
                 trailing: const Icon(Icons.edit),
@@ -240,20 +244,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               ListTile(
                 leading: const Icon(Icons.payments),
-                title: const Text('Monatliches Gehalt'),
+                title: Text(s.salary),
                 subtitle: Text(formatCents(u.monthlySalaryCents)),
                 trailing: const Icon(Icons.edit),
                 onTap: () => _editSalary(u),
               ),
               ListTile(
                 leading: const Icon(Icons.lock),
-                title: const Text('Passwort ändern'),
+                title: Text(s.changePassword),
                 onTap: () => _editPassword(u),
+              ),
+              ListTile(
+                leading: const Icon(Icons.language),
+                title: Text(s.language),
+                trailing: const LanguageSwitch(),
               ),
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.logout),
-                title: const Text('Abmelden'),
+                title: Text(s.logout),
                 onTap: _logout,
               ),
             ],

@@ -1,0 +1,71 @@
+import 'package:flutter/widgets.dart';
+
+import 'language.dart';
+
+// Alle Texte der App auf Deutsch und Englisch.
+// Benutzen: final s = S.of(context);  Text(s.navStart)
+// Neuer Text: eine Zeile  String get xyz => _t('Deutsch', 'English');  im passenden Block.
+class S {
+  final bool en;
+
+  const S._(this.en);
+
+  // Ohne LanguageScope (z. B. in Widget-Tests) ist die App deutsch
+  static S of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<LanguageScope>();
+    return S._(scope?.notifier?.value.languageCode == 'en');
+  }
+
+  String _t(String de, String english) => en ? english : de;
+
+  // ---------- Allgemein
+  String get cancel => _t('Abbrechen', 'Cancel');
+  String get save => _t('Speichern', 'Save');
+  String get language => _t('Sprache', 'Language');
+  String copyTooltip(String label) => _t('$label kopieren', 'Copy $label');
+  String copied(String label) => _t('$label kopiert', '$label copied');
+
+  // ---------- Navigation (home_shell.dart)
+  String get navStart => _t('Start', 'Home');
+  String get navBookings => _t('Umsätze', 'Transactions');
+  String get navTransfer => _t('Überweisen', 'Transfer');
+  String get navProfile => _t('Profil', 'Profile');
+
+  // ---------- Dashboard (accounts_screen.dart)
+  String get myAccounts => _t('Meine Konten', 'My accounts');
+  String hello(String name) => _t('Hallo $name', 'Hello $name');
+  String get refresh => _t('Aktualisieren', 'Refresh');
+  String get notifications => _t('Benachrichtigungen', 'Notifications');
+  String get savingsPlans => _t('Sparpläne', 'Savings plans');
+  String get latestBookings => _t('Letzte 5 Buchungen', 'Last 5 transactions');
+  String get totalAssets => _t('Gesamtvermögen', 'Total assets');
+  String get noBookings => _t('Noch keine Buchungen', 'No transactions yet');
+
+  // ---------- Profil (profile_screen.dart)
+  String get profile => _t('Profil', 'Profile');
+  String get name => _t('Name', 'Name');
+  String get phone => _t('Telefon', 'Phone');
+  String get birthDate => _t('Geburtsdatum', 'Date of birth');
+  String get email => _t('E-Mail', 'Email');
+  String get salary => _t('Monatliches Gehalt', 'Monthly salary');
+  String get changePassword => _t('Passwort ändern', 'Change password');
+  String get logout => _t('Abmelden', 'Log out');
+  String get editData => _t('Daten ändern', 'Edit details');
+  String get firstName => _t('Vorname', 'First name');
+  String get lastName => _t('Nachname', 'Last name');
+  String get birthDateHint => _t('Geburtsdatum (TT.MM.JJJJ)', 'Date of birth (DD.MM.YYYY)');
+  String get birthDateInvalid =>
+      _t('Geburtsdatum bitte als TT.MM.JJJJ eingeben', 'Please enter the date of birth as DD.MM.YYYY');
+  String get dataSaved => _t('Daten gespeichert', 'Details saved');
+  String get newEmail => _t('Neue E-Mail', 'New email');
+  String codeSentTo(String email) => _t('Code aus der Mail an $email', 'Code from the email to $email');
+  String get sixDigitCode => _t('6-stelliger Code', '6-digit code');
+  String get emailChanged => _t('E-Mail geändert', 'Email changed');
+  String get currentPassword => _t('Aktuelles Passwort', 'Current password');
+  String get newPassword => _t('Neues Passwort', 'New password');
+  String get passwordChanged => _t('Passwort geändert', 'Password changed');
+  String get salaryInEuro => _t('Monatliches Gehalt in Euro', 'Monthly salary in euros');
+  String get salaryExample => _t('z. B. 2500', 'e.g. 2500');
+  String get invalidAmount => _t('Bitte einen gültigen Betrag eingeben', 'Please enter a valid amount');
+  String get salarySaved => _t('Gehalt gespeichert', 'Salary saved');
+}
