@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/strings.dart';
 import '../models/account.dart';
 import '../models/booking.dart';
 import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../util/money.dart';
 import '../widgets/copy_button.dart';
+import '../widgets/language_switch.dart';
 import 'notifications_screen.dart';
 import 'savings_screen.dart';
 import 'shop_screen.dart';
@@ -79,10 +81,12 @@ class _AccountsScreenState extends State<AccountsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.user == null ? 'Meine Konten' : 'Hallo ${widget.user!.firstName}'),
+        title: Text(widget.user == null ? s.myAccounts : s.hello(widget.user!.firstName)),
         actions: [
+          const LanguageSwitch(),
           IconButton(
             onPressed: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => ShopScreen(api: _api)))
@@ -93,7 +97,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
           // Aktualisieren-Knopf: lädt Konten, Buchungen, Glocke und Sparpläne neu
           IconButton(
             onPressed: _reload,
-            tooltip: 'Aktualisieren',
+            tooltip: s.refresh,
             icon: const Icon(Icons.refresh),
           ),
           FutureBuilder<int>(
@@ -102,7 +106,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
               final count = snapshot.data ?? 0;
               return IconButton(
                 onPressed: _openNotifications,
-                tooltip: 'Benachrichtigungen',
+                tooltip: s.notifications,
                 icon: Badge(
                   isLabelVisible: count > 0,
                   label: Text('$count'),
@@ -142,7 +146,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 Card(
                   child: ListTile(
                     leading: const Icon(Icons.savings_outlined),
-                    title: const Text('Sparpläne'),
+                    title: Text(s.savingsPlans),
                     trailing: const Icon(Icons.chevron_right),
                     // nach dem Zurückkommen neu laden (z. B. nach "Auflösen" ist das Geld auf dem Girokonto)
                     onTap: () async {
@@ -155,7 +159,7 @@ class _AccountsScreenState extends State<AccountsScreen> {
                 ),
                 for (final a in accounts) _AccountCard(account: a),
                 const SizedBox(height: 16),
-                Text('Letzte 5 Buchungen', style: Theme.of(context).textTheme.titleMedium),
+                Text(s.latestBookings, style: Theme.of(context).textTheme.titleMedium),
                 _LatestBookings(future: _latest),
               ],
             );
@@ -181,7 +185,7 @@ class _TotalCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Gesamtvermögen', style: TextStyle(color: scheme.onPrimary)),
+            Text(S.of(context).totalAssets, style: TextStyle(color: scheme.onPrimary)),
             const SizedBox(height: 8),
             Text(
               formatCents(totalCents),
@@ -239,9 +243,9 @@ class _LatestBookings extends StatelessWidget {
         if (snapshot.connectionState != ConnectionState.done) return const SizedBox();
         final items = snapshot.data ?? [];
         if (items.isEmpty) {
-          return const Padding(
-            padding: EdgeInsets.all(8),
-            child: Text('Noch keine Buchungen'),
+          return Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(S.of(context).noBookings),
           );
         }
         return Column(

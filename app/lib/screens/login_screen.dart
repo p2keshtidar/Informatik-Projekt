@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../widgets/code_field.dart';
+import '../widgets/language_switch.dart';
 import 'forgot_password_screen.dart';
 import 'home_shell.dart';
 import 'register_screen.dart';
@@ -95,6 +96,8 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const Align(alignment: Alignment.centerRight, child: LanguageSwitch()),
+                  const SizedBox(height: 8),
                   Text('PHD Kontor',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium),
