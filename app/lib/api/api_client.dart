@@ -13,7 +13,9 @@ import 'token_store.dart';
 class ApiException implements Exception {
   final int statusCode;
   final String message;
-  const ApiException(this.statusCode, this.message);
+  // Zeitpunkt des Fehlers laut Server (Feld "timestamp"), damit man ihn im Server-Log wiederfindet
+  final DateTime? time;
+  const ApiException(this.statusCode, this.message, {this.time});
 
   // 428: Code per Mail nötig, 403: E-Mail noch nicht bestätigt
   bool get codeRequired => statusCode == 428;
@@ -323,13 +325,22 @@ class ApiClient {
     if (res.statusCode >= 200 && res.statusCode < 300) return body;
 
     var message = 'Fehler ${res.statusCode}';
+    DateTime? time;
     if (body is Map<String, dynamic>) {
       message = body['message'] as String? ?? message;
       final fields = body['fields'];
       if (fields is Map && fields.isNotEmpty) {
         message += ': ${fields.entries.map((e) => '${e.key} ${e.value}').join(', ')}';
       }
+      time = DateTime.tryParse(body['timestamp'] as String? ?? '')?.toLocal();
     }
-    throw ApiException(res.statusCode, message);
+    // Uhrzeit hinten anhängen: "Nicht genug Guthaben (14:32:05)". 428 ist kein Fehler, nur "Code nötig".
+    if (time != null && res.statusCode != 428) {
+      message += ' (${_hms(time)})';
+    }
+    throw ApiException(res.statusCode, message, time: time);
   }
+
+  static String _hms(DateTime t) =>
+      [t.hour, t.minute, t.second].map((v) => v.toString().padLeft(2, '0')).join(':');
 }
