@@ -9,6 +9,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -37,6 +39,11 @@ public class Account {
     @Column(nullable = false)
     private String status = "ACTIVE";
 
+    // nur Gemeinschaftskonten (SUB): "A" = alle gleichberechtigt, "B" = Admin + eingeschränkte Mitglieder
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "share_model", length = 1)
+    private String shareModel;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -49,6 +56,13 @@ public class Account {
         this.type = type;
         this.name = name;
         this.iban = iban;
+    }
+
+    // Gemeinschaftskonto (§3.3): Ersteller ist owner_id, alle Mitglieder stehen in account_member
+    public static Account shared(Long creatorId, String name, String iban, String shareModel) {
+        Account a = new Account(creatorId, AccountType.SUB, name, iban);
+        a.shareModel = shareModel;
+        return a;
     }
 
     @PrePersist
@@ -65,6 +79,7 @@ public class Account {
     public String getIban() { return iban; }
     public String getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getShareModel() { return shareModel; }
 
     // z. B. Sparkonto nach dem Auflösen des Sparplans
     public void close() {

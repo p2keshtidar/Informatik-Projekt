@@ -52,6 +52,18 @@ public class AccountService {
         return account;
     }
 
+    // Lesen (Umsätze): eigenes Konto oder Gemeinschaftskonto, in dem man aktives Mitglied ist
+    @Transactional(readOnly = true)
+    public Account requireReadableAccount(Long userId, Long accountId) {
+        Account account = accounts.findById(accountId)
+                .orElseThrow(() -> ApiException.notFound("Konto nicht gefunden"));
+        boolean member = account.getType() == AccountType.SUB && accounts.isActiveMember(accountId, userId);
+        if (!userId.equals(account.getOwnerId()) && !member) {
+            throw ApiException.forbidden("Das ist nicht dein Konto");
+        }
+        return account;
+    }
+
     @Transactional(readOnly = true)
     public boolean hasMainAccount(Long userId) {
         return accounts.existsByOwnerIdAndType(userId, AccountType.MAIN);
@@ -62,8 +74,8 @@ public class AccountService {
         if (!users.existsById(userId)) {
             throw ApiException.notFound("Nutzer nicht gefunden");
         }
-        return accounts.findByOwnerIdOrderById(userId).stream()
-                .filter(a -> !"CLOSED".equals(a.getStatus()))   // aufgelöste Sparkonten nicht mehr zeigen
+        // aufgelöste Konten nicht zeigen, Gemeinschaftskonten für alle aktiven Mitglieder
+        return accounts.findVisibleForUser(userId).stream()
                 .map(a -> new AccountDto(a.getId(), a.getType(), a.getName(), a.getIban(),
                         accounts.balanceOf(a.getId())))
                 .toList();

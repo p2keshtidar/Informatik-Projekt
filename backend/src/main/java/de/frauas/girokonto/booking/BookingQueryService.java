@@ -82,7 +82,7 @@ public class BookingQueryService {
     // Umsätze eines Kontos, neueste zuerst
     @Transactional(readOnly = true)
     public Page bookingsOf(Long userId, Long accountId, Filter filter, int page, int size) {
-        accountService.requireOwnAccount(userId, accountId);
+        accountService.requireReadableAccount(userId, accountId);
         validate(filter, page, size);
 
         MapSqlParameterSource params = new MapSqlParameterSource("accountId", accountId);

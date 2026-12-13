@@ -72,10 +72,21 @@ public class TransferService {
         return transfer(userId, main.getId(), req);
     }
 
-    // fromAccountId: später (DE4) auch ein Gemeinschaftskonto
     @Transactional
     public TransferResultDto transfer(Long userId, Long fromAccountId, TransferRequest req) {
         accountService.requireOwnAccount(userId, fromAccountId);
+        return transferChecked(userId, fromAccountId, req, false);
+    }
+
+    // Von einem Gemeinschaftskonto: die Berechtigung hat der SharedAccountService schon geprüft.
+    // Auch an das eigene Girokonto erlaubt (Geld aus dem Gemeinschaftskonto nehmen).
+    @Transactional
+    public TransferResultDto transferFromShared(Long userId, Long sharedAccountId, TransferRequest req) {
+        return transferChecked(userId, sharedAccountId, req, true);
+    }
+
+    private TransferResultDto transferChecked(Long userId, Long fromAccountId, TransferRequest req,
+                                              boolean toOwnMainAllowed) {
 
         // Gleiche Anfrage noch einmal (Doppelklick, Netzfehler): das Ergebnis der ersten zurückgeben,
         // ohne erneut zu prüfen – sonst käme z. B. "nicht genug Guthaben", obwohl schon gebucht ist.
@@ -90,7 +101,7 @@ public class TransferService {
             throw ApiException.badRequest("Der Betrag muss größer als 0 sein");
         }
         RecipientResolver.Recipient to = resolver.resolve(req.recipient());
-        if (to.account().getId().equals(fromAccountId) || to.user().getId().equals(userId)) {
+        if (to.account().getId().equals(fromAccountId) || (!toOwnMainAllowed && to.user().getId().equals(userId))) {
             throw ApiException.badRequest("Du kannst nicht an dich selbst überweisen");
         }
 
