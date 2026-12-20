@@ -16,6 +16,12 @@ String formatCents(int cents) {
   return '${negative ? '-' : ''}$buffer,$rest €';
 }
 
+// Zeitpunkt einer Buchung/Benachrichtigung: 2026-12-14 09:05 -> "14.12.2026, 09:05"
+String formatDateTime(DateTime d) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${two(d.day)}.${two(d.month)}.${d.year}, ${two(d.hour)}:${two(d.minute)}';
+}
+
 // DE89370400440532013000 -> DE89 3704 0044 0532 0130 00
 String formatIban(String iban) {
   final parts = <String>[];

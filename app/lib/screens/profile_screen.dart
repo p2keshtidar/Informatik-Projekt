@@ -7,6 +7,7 @@ import '../util/money.dart';
 import '../util/password_rules.dart';
 import '../widgets/copy_button.dart';
 import '../widgets/language_switch.dart';
+import '../widgets/theme_switch.dart';
 import '../widgets/password_checklist.dart';
 import 'login_screen.dart';
 
@@ -258,6 +259,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 leading: const Icon(Icons.language),
                 title: Text(s.language),
                 trailing: const LanguageSwitch(),
+              ),
+              ListTile(
+                leading: const Icon(Icons.palette),
+                title: Text(s.design),
+                trailing: const ThemeSwitch(),
               ),
               const Divider(),
               ListTile(

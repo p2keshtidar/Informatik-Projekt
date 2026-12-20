@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../api/api_client.dart';
 import '../models/booking.dart';
 import '../util/money.dart';
+import '../widgets/amount_text.dart';
+import '../widgets/category_icon.dart';
 import 'booking_detail_screen.dart';
 
 // Umsätze eines Kontos. Ohne accountId: das Girokonto (MAIN) des Nutzers.
@@ -121,19 +123,12 @@ class _BookingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final d = item.bookedAt;
-    final incoming = item.amountCents >= 0;
     return ListTile(
+      leading: CategoryIcon(category: item.category),
       title: Text(item.counterpartyName.isEmpty ? item.description : item.counterpartyName),
-      subtitle: Text('${d.day}.${d.month}.${d.year} · ${item.description}'
+      subtitle: Text('${formatDateTime(item.bookedAt)} · ${item.description}'
           '${item.category == null ? '' : ' · ${item.category}'}'),
-      trailing: Text(
-        '${incoming ? '+' : ''}${formatCents(item.amountCents)}',
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          color: incoming ? Colors.green.shade700 : Colors.red.shade700,
-        ),
-      ),
+      trailing: AmountText(item.amountCents),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => BookingDetailScreen(bookingId: item.id)),
       ),

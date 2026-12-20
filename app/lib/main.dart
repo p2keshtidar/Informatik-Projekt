@@ -5,12 +5,15 @@ import 'api/api_client.dart';
 import 'l10n/language.dart';
 import 'screens/home_shell.dart';
 import 'screens/login_screen.dart';
+import 'theme/app_theme.dart';
+import 'theme/theme_setting.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Language.load(); // zuletzt gewählte Sprache (DE oder EN)
+  await ThemeSetting.load(); // zuletzt gewählt: hell, dunkel oder wie das Gerät
   runApp(LanguageScope(child: const GirokontoApp()));
 }
 
@@ -38,41 +41,38 @@ class _GirokontoAppState extends State<GirokontoApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<Locale>(
-      valueListenable: Language.notifier,
-      builder: (context, locale, _) => MaterialApp(
-        title: 'PHD Kontor',
-        navigatorKey: navigatorKey,
-        debugShowCheckedModeBanner: false,
-        locale: locale,
-        supportedLocales: Language.supported,
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(
-          colorSchemeSeed: const Color(0xFF1F6B52),
-          useMaterial3: true,
-          scaffoldBackgroundColor: const Color(0xFFF6F8F7),
-          appBarTheme: const AppBarTheme(centerTitle: true),
-          inputDecorationTheme: InputDecorationTheme(
-            filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+    // Sprache oder Hell/Dunkel ändert sich → MaterialApp baut sich neu
+    return ListenableBuilder(
+      listenable: Listenable.merge([Language.notifier, ThemeSetting.notifier]),
+      builder: (context, _) {
+        final locale = Language.notifier.value;
+        final themeMode = ThemeSetting.notifier.value;
+        return MaterialApp(
+          title: 'PHD Kontor',
+          navigatorKey: navigatorKey,
+          debugShowCheckedModeBanner: false,
+          locale: locale,
+          supportedLocales: Language.supported,
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: themeMode,
+          home: FutureBuilder<bool>(
+            future: _loggedIn,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Scaffold(
+                  body: Center(child: CircularProgressIndicator()),
+                );
+              }
+              if (snapshot.data == true) {
+                return const HomeShell();
+              }
+              return const LoginScreen();
+            },
           ),
-        ),
-        home: FutureBuilder<bool>(
-          future: _loggedIn,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Scaffold(body: Center(child: CircularProgressIndicator()));
-            }
-            if (snapshot.data == true) {
-              return const HomeShell();
-            }
-            return const LoginScreen();
-          },
-        ),
-      ),
+        );
+      },
     );
   }
 }
