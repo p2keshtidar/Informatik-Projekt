@@ -8,6 +8,7 @@ import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
 import '../models/shop.dart';
+import 'server_url.dart';
 import 'token_store.dart';
 
 class ApiException implements Exception {
@@ -26,9 +27,8 @@ class ApiException implements Exception {
 }
 
 class ApiClient {
-  // Serveradresse, änderbar mit --dart-define=API_URL=...
-  static const baseUrl =
-      String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8080');
+  // Serveradresse je Plattform, siehe server_url.dart
+  static String get baseUrl => serverUrl();
 
   // Wird aufgerufen, wenn die Anmeldung abgelaufen ist (auch der Refresh klappt nicht mehr).
   // main.dart setzt hier "zurück zum Login".
