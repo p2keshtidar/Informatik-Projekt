@@ -52,3 +52,7 @@ app:
   transfer:
     # höchstens 5.000,00 € Überweisungen pro Tag und Konto
     daily-limit-cents: 500000
+  loan:
+    # §3.4 Ratenkredit: Zinssatz in % p. a. (fest für alle Kredite) und Name auf dem Angebot
+    interest-rate: 5.99
+    bank-name: PHD Kontor Bank
