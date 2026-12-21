@@ -7,13 +7,14 @@ import '../l10n/strings.dart';
 class CopyButton extends StatelessWidget {
   final String text;
   final String label; // was kopiert wird, z. B. "IBAN"
+  final Color? color; // z. B. weiß auf den farbigen Kontokarten
 
-  const CopyButton({super.key, required this.text, required this.label});
+  const CopyButton({super.key, required this.text, required this.label, this.color});
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      icon: const Icon(Icons.copy, size: 18),
+      icon: Icon(Icons.copy, size: 18, color: color),
       tooltip: S.of(context).copyTooltip(label),
       visualDensity: VisualDensity.compact,
       onPressed: () async {

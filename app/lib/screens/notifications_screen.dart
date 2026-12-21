@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../models/app_notification.dart';
+import '../util/money.dart';
 
 class NotificationsScreen extends StatefulWidget {
   final ApiClient? api;
@@ -42,12 +43,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, i) {
               final n = items[i];
-              final d = n.createdAt;
               return ListTile(
                 leading: Icon(n.read ? Icons.notifications_none : Icons.notifications_active),
                 title: Text(n.title,
                     style: TextStyle(fontWeight: n.read ? FontWeight.normal : FontWeight.bold)),
-                subtitle: Text('${n.body}\n${d.day}.${d.month}.${d.year}'),
+                subtitle: Text('${n.body}\n${formatDateTime(n.createdAt)}'),
                 isThreeLine: true,
                 onTap: () => _open(n),
               );

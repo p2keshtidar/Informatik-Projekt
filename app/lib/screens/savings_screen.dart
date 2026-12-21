@@ -228,7 +228,7 @@ class _CreateSavingsScreenState extends State<CreateSavingsScreen> {
                     const Text(
                         'Modellrechnung (3,0 % p. a. auf den Depotanteil), '
                         'das tatsächliche Ergebnis kann abweichen.',
-                        style: TextStyle(fontSize: 12)),
+                        style: TextStyle(fontSize: 14)),
                   ],
                 ),
               ),

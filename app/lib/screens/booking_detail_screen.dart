@@ -23,14 +23,12 @@ class BookingDetailScreen extends StatelessWidget {
           }
           if (snapshot.hasError) return Center(child: Text('${snapshot.error}'));
           final b = snapshot.data!;
-          final d = b.bookedAt;
-          final minute = d.minute.toString().padLeft(2, '0');
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
               Text(b.description, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 4),
-              Text('${d.day}.${d.month}.${d.year} ${d.hour}:$minute · ${b.type}'),
+              Text('${formatDateTime(b.bookedAt)} · ${b.type}'),
               const SizedBox(height: 16),
               for (final line in b.lines)
                 Card(
