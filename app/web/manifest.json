@@ -1,11 +1,11 @@
 {
-    "name": "girokonto_app",
-    "short_name": "girokonto_app",
+    "name": "PHD Kontor",
+    "short_name": "PHD Kontor",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "PHD Kontor – Smartphone-Girokonto mit Spielgeld",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
