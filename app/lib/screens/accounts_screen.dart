@@ -6,7 +6,10 @@ import '../models/account.dart';
 import '../models/booking.dart';
 import '../models/savings_plan.dart';
 import '../models/user.dart';
+import '../theme/app_theme.dart';
 import '../util/money.dart';
+import '../widgets/amount_text.dart';
+import '../widgets/category_icon.dart';
 import '../widgets/copy_button.dart';
 import '../widgets/language_switch.dart';
 import 'notifications_screen.dart';
@@ -179,17 +182,21 @@ class _TotalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
-      color: scheme.primary,
-      child: Padding(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        // Verlauf Grün → Blau: Gesamtvermögen sticht als erstes ins Auge
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [scheme.primary, scheme.secondary]),
+        ),
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(S.of(context).totalAssets, style: TextStyle(color: scheme.onPrimary)),
+            Text(S.of(context).totalAssets, style: TextStyle(color: scheme.onPrimary, fontSize: 16)),
             const SizedBox(height: 8),
             Text(
               formatCents(totalCents),
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: scheme.onPrimary),
+              style: TextStyle(color: scheme.onPrimary, fontSize: 34, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -205,24 +212,34 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    const onCard = Colors.white; // auf den farbigen Karten in hell und dunkel gut lesbar
     return Card(
-      child: Padding(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        // jede Kontoart hat ihre eigene Farbe (Girokonto grün, Sparkonto blau, Gemeinschaft lila, Kredit orange)
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: AppColors.accountGradient(account.type)),
+        ),
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(account.name, style: text.titleMedium),
+            Text(account.name, style: const TextStyle(color: onCard, fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Row(
               children: [
-                Text(formatIban(account.iban), style: text.bodySmall),
+                // Flexible: auf schmalen Handys (375 px) wird die IBAN gekürzt statt überzulaufen
+                Flexible(
+                  child: Text(formatIban(account.iban),
+                      overflow: TextOverflow.ellipsis, style: const TextStyle(color: onCard, fontSize: 15)),
+                ),
                 // kopiert die IBAN ohne Leerzeichen, passt direkt ins Überweisen-Feld
-                CopyButton(text: account.iban, label: 'IBAN'),
+                CopyButton(text: account.iban, label: 'IBAN', color: onCard),
               ],
             ),
             const SizedBox(height: 16),
-            Text(formatCents(account.balanceCents), style: text.headlineSmall),
+            Text(formatCents(account.balanceCents),
+                style: const TextStyle(color: onCard, fontSize: 28, fontWeight: FontWeight.bold)),
           ],
         ),
       ),
@@ -252,12 +269,10 @@ class _LatestBookings extends StatelessWidget {
           children: [
             for (final b in items)
               ListTile(
+                leading: CategoryIcon(category: b.category),
                 title: Text(b.counterpartyName.isEmpty ? b.description : b.counterpartyName),
-                subtitle: Text('${b.bookedAt.day}.${b.bookedAt.month}.${b.bookedAt.year}'),
-                trailing: Text(
-                  formatCents(b.amountCents),
-                  style: TextStyle(color: b.amountCents < 0 ? Colors.red : Colors.green),
-                ),
+                subtitle: Text(formatDateTime(b.bookedAt)),
+                trailing: AmountText(b.amountCents),
               ),
           ],
         );

@@ -22,6 +22,10 @@ class S {
   String get cancel => _t('Abbrechen', 'Cancel');
   String get save => _t('Speichern', 'Save');
   String get language => _t('Sprache', 'Language');
+  String get design => _t('Design', 'Design');
+  String get themeLight => _t('Hell', 'Light');
+  String get themeDark => _t('Dunkel', 'Dark');
+  String get themeSystem => _t('Wie das Gerät', 'Like the device');
   String copyTooltip(String label) => _t('$label kopieren', 'Copy $label');
   String copied(String label) => _t('$label kopiert', '$label copied');
 

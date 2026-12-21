@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../api/api_client.dart';
 import '../models/booking.dart';
+import '../theme/app_theme.dart';
 import '../util/money.dart';
 
 // Überweisung an andere PHD-Kontor-Nutzer (IBAN, E-Mail oder Telefon)
@@ -108,7 +109,7 @@ class _TransferScreenState extends State<TransferScreen> {
             ),
             if (_checked != null)
               ListTile(
-                leading: const Icon(Icons.verified_user, color: Colors.green),
+                leading: Icon(Icons.verified_user, color: AppColors.of(context).income),
                 title: Text(_checked!.name),
                 subtitle: Text(_checked!.maskedIban),
               ),
