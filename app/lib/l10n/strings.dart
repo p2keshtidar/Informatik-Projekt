@@ -83,4 +83,32 @@ class S {
   String get reset => _t('Zurücksetzen', 'Reset');
   String fromAmount(String a) => _t('ab $a', 'from $a');
   String toAmount(String a) => _t('bis $a', 'up to $a');
+
+  // ---------- Gemeinschaftskonten (GK3)
+  String get sharedAccounts => _t('Gemeinschaftskonten', 'Shared accounts');
+  String get newSharedAccount => _t('Neues Gemeinschaftskonto', 'New shared account');
+  String get modelA => _t('A – alle gleichberechtigt', 'A – everyone equal');
+  String get modelB => _t('B – Admin + Eingeschränkte', 'B – admin + restricted');
+  String get invitations => _t('Einladungen', 'Invitations');
+  String get invited => _t('Eingeladen', 'Invited');
+  String get accept => _t('Annehmen', 'Accept');
+  String get decline => _t('Ablehnen', 'Decline');
+  String get create => _t('Anlegen', 'Create');
+  String get members => _t('Mitglieder', 'Members');
+  String get deposit => _t('Einzahlen', 'Deposit');
+  String get amountInEuro => _t('Betrag (€)', 'Amount (€)');
+  String get invite => _t('Einladen', 'Invite');
+  String get closeAccount => _t('Auflösen', 'Close');
+  String get transactions => _t('Umsätze', 'Transactions');
+  String get recipientHint => _t('IBAN, E-Mail oder Telefon', 'IBAN, email or phone');
+  String get dailyLimit => _t('Tageslimit (€)', 'Daily limit (€)');
+  String get emptyMeansAdmin => _t('Leer lassen = Admin ohne Limit', 'Leave empty = admin without limit');
+  String get restricted => _t('Eingeschränkt', 'Restricted');
+  String get noSharedAccounts => _t('Noch keine Gemeinschaftskonten', 'No shared accounts yet');
+  String limitPerDay(String a) => _t('Limit $a pro Tag', 'Limit $a per day');
+  String roleName(String role) => switch (role) {
+        'ADMIN' => 'Admin',
+        'RESTRICTED' => restricted,
+        _ => _t('Mitinhaber', 'Co-owner'),
+      };
 }

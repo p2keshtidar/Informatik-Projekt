@@ -7,6 +7,7 @@ import '../models/app_notification.dart';
 import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
+import '../models/shared_account.dart';
 import '../models/shop.dart';
 import 'server_url.dart';
 import 'token_store.dart';
@@ -264,6 +265,60 @@ class ApiClient {
   // Auflösen: alles zurück aufs Girokonto, Antwort = ausgezahlter Betrag
   Future<int> closeSavings(int id) async =>
       (await _delete('/api/savings/$id') as Map<String, dynamic>)['paidOutCents'] as int;
+
+  // ---------- Gemeinschaftskonten (GK3, docs/api-gemeinschaftskonten.md) ----------
+
+  SharedAccount _shared(dynamic json) => SharedAccount.fromJson(json as Map<String, dynamic>);
+
+  Future<List<SharedAccount>> sharedAccounts() async =>
+      ((await _get('/api/shared-accounts')) as List).map(_shared).toList();
+
+  Future<SharedAccount> sharedAccount(int id) async =>
+      _shared(await _get('/api/shared-accounts/$id'));
+
+  Future<SharedAccount> createSharedAccount(String name, String model) async =>
+      _shared(await _post('/api/shared-accounts', {'name': name, 'model': model}));
+
+  // role + dailyLimitCents nur bei Modell B
+  Future<SharedAccount> inviteMember(int id, String recipient,
+          {String? role, int? dailyLimitCents}) async =>
+      _shared(await _post('/api/shared-accounts/$id/members', {
+        'recipient': recipient,
+        'role': ?role,
+        'dailyLimitCents': ?dailyLimitCents,
+      }));
+
+  Future<void> answerInvitation(int id, bool accept) =>
+      _post('/api/shared-accounts/$id/invitation', {'accept': accept});
+
+  // vom eigenen Girokonto aufs Gemeinschaftskonto, Antwort = neuer Saldo
+  Future<int> depositShared(int id, int amountCents, String idempotencyKey) async =>
+      (await _post('/api/shared-accounts/$id/deposit',
+              {'amountCents': amountCents, 'idempotencyKey': idempotencyKey})
+          as Map<String, dynamic>)['balanceCents'] as int;
+
+  // wie transfer(), aber vom Gemeinschaftskonto. Antwort: neuer Saldo des Gemeinschaftskontos
+  Future<int> transferShared(
+    int id, {
+    required String recipient,
+    required int amountCents,
+    required String purpose,
+    required String idempotencyKey,
+  }) async {
+    final json = await _post('/api/shared-accounts/$id/transfers', {
+      'recipient': recipient,
+      'amountCents': amountCents,
+      'purpose': purpose,
+      'idempotencyKey': idempotencyKey,
+    }) as Map<String, dynamic>;
+    return json['newBalanceCents'] as int;
+  }
+
+  Future<SharedAccount> setMemberLimit(int id, int userId, int dailyLimitCents) async =>
+      _shared(await _put('/api/shared-accounts/$id/members/$userId/limit',
+          {'dailyLimitCents': dailyLimitCents}));
+
+  Future<void> closeSharedAccount(int id) => _delete('/api/shared-accounts/$id');
 
   // Antwort von Login, Bestätigung und Refresh: { accessToken, refreshToken, user }
   Future<User> _loggedIn(dynamic json) async {
