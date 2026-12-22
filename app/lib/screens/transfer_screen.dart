@@ -6,11 +6,13 @@ import '../models/booking.dart';
 import '../theme/app_theme.dart';
 import '../util/money.dart';
 
-// Überweisung an andere PHD-Kontor-Nutzer (IBAN, E-Mail oder Telefon)
+// Überweisung an andere PHD-Kontor-Nutzer (IBAN, E-Mail oder Telefon).
+// Mit fromSharedAccountId: vom Gemeinschaftskonto (GK3), sonst vom Girokonto.
 class TransferScreen extends StatefulWidget {
   final ApiClient? api;
+  final int? fromSharedAccountId;
 
-  const TransferScreen({super.key, this.api});
+  const TransferScreen({super.key, this.api, this.fromSharedAccountId});
 
   @override
   State<TransferScreen> createState() => _TransferScreenState();
@@ -57,12 +59,21 @@ class _TransferScreenState extends State<TransferScreen> {
       _error = null;
     });
     try {
-      final balance = await _api.transfer(
-        recipient: _recipient.text.trim(),
-        amountCents: parseEuro(_amount.text)!,
-        purpose: _purpose.text.trim(),
-        idempotencyKey: _key,
-      );
+      final shared = widget.fromSharedAccountId;
+      final balance = shared == null
+          ? await _api.transfer(
+              recipient: _recipient.text.trim(),
+              amountCents: parseEuro(_amount.text)!,
+              purpose: _purpose.text.trim(),
+              idempotencyKey: _key,
+            )
+          : await _api.transferShared(
+              shared,
+              recipient: _recipient.text.trim(),
+              amountCents: parseEuro(_amount.text)!,
+              purpose: _purpose.text.trim(),
+              idempotencyKey: _key,
+            );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Überwiesen. Neuer Kontostand: ${formatCents(balance)}')),
