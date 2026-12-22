@@ -94,10 +94,17 @@ class ApiClient {
   // ---------- Umsätze + Überweisung (DA1) ----------
 
   // Seite 0, 1, 2 ... mit optionaler Suche q
-  Future<BookingPage> bookings(int accountId, {String? q, int page = 0}) async {
+  // Filter (UM1, §2): from/to = Tage (einschließlich), minCents/maxCents = Betrag ohne Vorzeichen
+  Future<BookingPage> bookings(int accountId,
+      {String? q, int page = 0, DateTime? from, DateTime? to, int? minCents, int? maxCents}) async {
+    String day(DateTime d) => d.toIso8601String().substring(0, 10);
     final query = Uri(queryParameters: {
       'page': '$page',
       if (q != null && q.isNotEmpty) 'q': q,
+      if (from != null) 'from': day(from),
+      if (to != null) 'to': day(to),
+      if (minCents != null) 'minCents': '$minCents',
+      if (maxCents != null) 'maxCents': '$maxCents',
     }).query;
     final json = await _get('/api/accounts/$accountId/bookings?$query');
     return BookingPage.fromJson(json as Map<String, dynamic>);

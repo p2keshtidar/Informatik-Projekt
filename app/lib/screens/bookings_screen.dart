@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/strings.dart';
 import '../models/booking.dart';
 import '../util/money.dart';
 import '../widgets/amount_text.dart';
+import '../widgets/booking_filter.dart';
 import '../widgets/category_icon.dart';
 import 'booking_detail_screen.dart';
 
 // Umsätze eines Kontos. Ohne accountId: das Girokonto (MAIN) des Nutzers.
+// Auch für Sparkonto, Kreditkonto und Gemeinschaftskonto (accountId mitgeben).
 class BookingsScreen extends StatefulWidget {
   final int? accountId;
   final ApiClient? api;
+  final String? title;
+  final BookingFilter filter; // Startfilter (z. B. aus Tests)
 
-  const BookingsScreen({super.key, this.accountId, this.api});
+  const BookingsScreen(
+      {super.key, this.accountId, this.api, this.title, this.filter = const BookingFilter()});
 
   @override
   State<BookingsScreen> createState() => _BookingsScreenState();
@@ -23,6 +29,7 @@ class _BookingsScreenState extends State<BookingsScreen> {
   final _search = TextEditingController();
   final _items = <BookingItem>[];
   int? _accountId;
+  late BookingFilter _filter = widget.filter;
   int _page = 0;
   bool _hasMore = false;
   bool _loading = true;
@@ -49,7 +56,13 @@ class _BookingsScreenState extends State<BookingsScreen> {
       _accountId ??= widget.accountId ??
           (await _api.accounts()).firstWhere((a) => a.type == 'MAIN').id;
       final page = reset ? 0 : _page + 1;
-      final result = await _api.bookings(_accountId!, q: _search.text.trim(), page: page);
+      final result = await _api.bookings(_accountId!,
+          q: _search.text.trim(),
+          page: page,
+          from: _filter.from,
+          to: _filter.to,
+          minCents: _filter.minCents,
+          maxCents: _filter.maxCents);
       if (!mounted) return;
       setState(() {
         if (reset) _items.clear();
@@ -64,10 +77,31 @@ class _BookingsScreenState extends State<BookingsScreen> {
     }
   }
 
+  void _setFilter(BookingFilter f) {
+    setState(() => _filter = f);
+    _load(reset: true);
+  }
+
+  Future<void> _openFilter() async {
+    final f = await showBookingFilterDialog(context, _filter);
+    if (f != null) _setFilter(f);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Umsätze')),
+      appBar: AppBar(
+        title: Text(widget.title ?? s.navBookings),
+        actions: [
+          IconButton(
+            key: const Key('filterButton'),
+            onPressed: _openFilter,
+            tooltip: s.filter,
+            icon: Badge(isLabelVisible: !_filter.isEmpty, child: const Icon(Icons.filter_list)),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -82,6 +116,14 @@ class _BookingsScreenState extends State<BookingsScreen> {
               ),
             ),
           ),
+          if (!_filter.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: BookingFilterChips(filter: _filter, onChanged: _setFilter),
+              ),
+            ),
           if (_error != null) Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
           Expanded(
             child: RefreshIndicator(
