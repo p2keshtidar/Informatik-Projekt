@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
@@ -14,6 +17,7 @@ import '../widgets/copy_button.dart';
 import '../widgets/language_switch.dart';
 import 'notifications_screen.dart';
 import 'savings_screen.dart';
+import 'shared_accounts_screen.dart';
 import 'shop_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
@@ -26,8 +30,11 @@ class AccountsScreen extends StatefulWidget {
   State<AccountsScreen> createState() => _AccountsScreenState();
 }
 
-class _AccountsScreenState extends State<AccountsScreen> {
+class _AccountsScreenState extends State<AccountsScreen> with WidgetsBindingObserver {
+  // RF1 (§5 „in Echtzeit“): alle 30 s und beim Zurückkommen in die App neu laden
+  static const refreshEvery = Duration(seconds: 30);
   late final ApiClient _api = widget.api ?? ApiClient();
+  Timer? _timer;
   late Future<List<Account>> _accounts;
   late Future<List<BookingItem>> _latest;
   late Future<int> _unread;
@@ -37,11 +44,48 @@ class _AccountsScreenState extends State<AccountsScreen> {
   void initState() {
     super.initState();
     _load();
+    WidgetsBinding.instance.addObserver(this);
+    _timer = Timer.periodic(refreshEvery, (_) => _refreshQuietly());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // App kommt aus dem Hintergrund zurück (Handy) → sofort neu laden
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshQuietly();
+  }
+
+  // neu laden ohne Ladekreis: erst wenn alle neuen Daten da sind, wird getauscht.
+  // SynchronousFuture statt Future.value: sonst zeigt der FutureBuilder kurz den Ladekreis
+  // und die Liste springt alle 30 s nach oben.
+  Future<void> _refreshQuietly() async {
+    if (!mounted) return;
+    try {
+      final accounts = await _api.accounts();
+      final unread = await _api.unreadCount();
+      final latest = await _loadLatest(Future.value(accounts));
+      final plans = await _loadPlans();
+      if (!mounted) return;
+      setState(() {
+        _accounts = SynchronousFuture(accounts);
+        _unread = SynchronousFuture(unread);
+        _latest = SynchronousFuture(latest);
+        _plans = SynchronousFuture(plans);
+      });
+    } catch (_) {
+      // offline oder Server weg: alte Daten stehen lassen
+    }
   }
 
   void _load() {
     _accounts = _api.accounts();
-    _latest = _loadLatest();
+    _latest = _loadLatest(_accounts);
     _unread = _api.unreadCount();
     _plans = _loadPlans();
   }
@@ -55,9 +99,9 @@ class _AccountsScreenState extends State<AccountsScreen> {
     }
   }
 
-  Future<List<BookingItem>> _loadLatest() async {
+  Future<List<BookingItem>> _loadLatest(Future<List<Account>> future) async {
     try {
-      final accounts = await _accounts;
+      final accounts = await future;
       final main = accounts.where((a) => a.type == 'MAIN');
       if (main.isEmpty) return [];
       final page = await _api.bookings(main.first.id);
@@ -155,6 +199,19 @@ class _AccountsScreenState extends State<AccountsScreen> {
                     onTap: () async {
                       await Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => SavingsScreen(api: _api)),
+                      );
+                      if (mounted) _reload();
+                    },
+                  ),
+                ),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.group_outlined),
+                    title: Text(s.sharedAccounts),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => SharedAccountsScreen(api: _api)),
                       );
                       if (mounted) _reload();
                     },
