@@ -72,4 +72,15 @@ class S {
   String get salaryExample => _t('z. B. 2500', 'e.g. 2500');
   String get invalidAmount => _t('Bitte einen gültigen Betrag eingeben', 'Please enter a valid amount');
   String get salarySaved => _t('Gehalt gespeichert', 'Salary saved');
+
+  // ---------- Umsätze-Filter (UM1)
+  String get filter => _t('Filter', 'Filter');
+  String get period => _t('Zeitraum', 'Period');
+  String get choosePeriod => _t('Zeitraum wählen', 'Choose period');
+  String get amountFrom => _t('Betrag ab (€)', 'Amount from (€)');
+  String get amountTo => _t('Betrag bis (€)', 'Amount to (€)');
+  String get apply => _t('Anwenden', 'Apply');
+  String get reset => _t('Zurücksetzen', 'Reset');
+  String fromAmount(String a) => _t('ab $a', 'from $a');
+  String toAmount(String a) => _t('bis $a', 'up to $a');
 }
