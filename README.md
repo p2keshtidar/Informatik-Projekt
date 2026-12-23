@@ -52,17 +52,6 @@ Das Backend (Schritt 1 + 2) muss laufen. Geräte anzeigen: `flutter devices`.
 
 ---
 
-## Prototyp (nur Aufbau, ohne Funktion)
-
-Der Prototyp zeigt alle geplanten Bereiche der App als visuelles Schema. Er benötigt weder einen aktiven Server noch echte Daten:
-
-```bash
-cd app
-flutter run -d chrome -t lib/prototype/main_prototype.dart
-```
-
----
-
 ## Schnittstellen (API)
 
 | Methode | Pfad | Beschreibung |
