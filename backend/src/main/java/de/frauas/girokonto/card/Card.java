@@ -62,6 +62,13 @@ public class Card {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    // §4 physische Karte: beide null = nicht bestellt (ck_card_physical, V3)
+    @Column(name = "physical_ordered_at")
+    private Instant physicalOrderedAt;
+
+    @Column(name = "physical_booking_id")
+    private Long physicalBookingId;
+
     protected Card() {
         // für JPA
     }
@@ -96,6 +103,13 @@ public class Card {
     public long getDailyLimitCents() { return dailyLimitCents; }
     public boolean isOnlineEnabled() { return onlineEnabled; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getPhysicalOrderedAt() { return physicalOrderedAt; }
+    public boolean isPhysicalOrdered() { return physicalOrderedAt != null; }
+
+    public void physicalOrdered(Instant at, Long bookingId) {
+        this.physicalOrderedAt = at;
+        this.physicalBookingId = bookingId;
+    }
 
     public void setStatus(Status status) { this.status = status; }
     public void setDailyLimitCents(long dailyLimitCents) { this.dailyLimitCents = dailyLimitCents; }
