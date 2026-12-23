@@ -5,6 +5,7 @@ import de.frauas.girokonto.auth.AuthUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -19,9 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class MeController {
 
     private final UserService userService;
+    private final AccountDeletionService deletion;
 
-    public MeController(UserService userService) {
+    public MeController(UserService userService, AccountDeletionService deletion) {
         this.userService = userService;
+        this.deletion = deletion;
     }
 
     @GetMapping
@@ -58,5 +61,18 @@ public class MeController {
     @PutMapping("/salary")
     public UserDto changeSalary(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody ChangeSalaryRequest req) {
         return userService.changeSalary(me.id(), req);
+    }
+
+    // §1 Kontolöschung: Voraussetzungen für die App (possible + reasons)
+    @GetMapping("/deletion-check")
+    public AccountDeletionService.Check deletionCheck(@AuthenticationPrincipal AuthUser me) {
+        return deletion.check(me.id());
+    }
+
+    // §1 Kontolöschung mit Passwort → 204. Danach gelten keine Tokens mehr.
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal AuthUser me, @Valid @RequestBody DeleteAccountRequest req) {
+        deletion.delete(me.id(), req.password());
     }
 }
