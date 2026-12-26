@@ -7,6 +7,7 @@ import '../models/app_notification.dart';
 import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
+import '../models/loan.dart';
 import '../models/shared_account.dart';
 import '../models/shop.dart';
 import 'server_url.dart';
@@ -228,6 +229,22 @@ class ApiClient {
       (await _get('/api/notifications/unread-count') as Map<String, dynamic>)['count'] as int;
 
   Future<void> markRead(int id) => _post('/api/notifications/$id/read', {});
+
+  // ---------- Kredit (KR2) ----------
+  Future<List<Loan>> loans() async {
+    final body = await _get('/api/loans');
+    return (body as List).map((e) => Loan.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<Loan> loan(int id) async => Loan.fromJson(await _get('/api/loans/$id') as Map<String, dynamic>);
+
+  // nur rechnen, bucht nichts
+  Future<LoanOffer> loanOffer(Map<String, dynamic> input) async =>
+      LoanOffer.fromJson(await _post('/api/loans/offer', input) as Map<String, dynamic>);
+
+  // abschließen: Geld kommt sofort aufs Girokonto
+  Future<Loan> createLoan(Map<String, dynamic> input) async =>
+      Loan.fromJson(await _post('/api/loans', input) as Map<String, dynamic>);
 
   // ---------- Sparpläne (H4a) ----------
   Future<List<SavingsPlan>> savings() async {
