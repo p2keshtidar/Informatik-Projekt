@@ -29,6 +29,19 @@ class S {
   String copyTooltip(String label) => _t('$label kopieren', 'Copy $label');
   String copied(String label) => _t('$label kopiert', '$label copied');
 
+  // ---------- Login (login_screen.dart)
+  String get password => _t('Passwort', 'Password');
+  String get enterEmail => _t('E-Mail eingeben', 'Enter your email');
+  String get enterPassword => _t('Passwort eingeben', 'Enter your password');
+  String get login => _t('Anmelden', 'Log in');
+  String get confirmCode => _t('Code bestätigen', 'Confirm code');
+  String get pleaseWait => _t('Bitte warten …', 'Please wait …');
+  String get back => _t('Zurück', 'Back');
+  String get forgotPassword => _t('Passwort vergessen?', 'Forgot password?');
+  String get noAccountRegister => _t('Noch kein Konto? Registrieren', 'No account yet? Register');
+  String get codeFromEmail => _t('Code aus der E-Mail', 'Code from the email');
+  String get enterSixDigits => _t('6 Ziffern eingeben', 'Enter 6 digits');
+
   // ---------- Navigation (home_shell.dart)
   String get navStart => _t('Start', 'Home');
   String get navBookings => _t('Umsätze', 'Transactions');
