@@ -45,6 +45,38 @@ class S {
   String get totalAssets => _t('Gesamtvermögen', 'Total assets');
   String get noBookings => _t('Noch keine Buchungen', 'No transactions yet');
 
+  // ---------- Kredit (loan_screen.dart)
+  String get loans => _t('Kredite', 'Loans');
+  String get newLoan => _t('Neuer Kredit', 'New loan');
+  String get noLoans => _t('Noch kein Kredit', 'No loan yet');
+  String get purposeCar => _t('Auto', 'Car');
+  String get purposeHome => _t('Wohnen', 'Home');
+  String get purposeOther => _t('Sonstiges', 'Other');
+  String get loanAmount => _t('Kreditsumme', 'Loan amount');
+  String get termMonths => _t('Laufzeit in Monaten (6–120)', 'Term in months (6–120)');
+  String get fixedExpenses => _t('Fixausgaben im Monat (z. B. Miete)', 'Fixed expenses per month (e.g. rent)');
+  String get otherObligations => _t('Sonstige Verpflichtungen im Monat', 'Other obligations per month');
+  String get calculate => _t('Angebot berechnen', 'Calculate offer');
+  String get income => _t('Einnahmen (Gehalt)', 'Income (salary)');
+  String get savingsRates => _t('Sparraten', 'Savings rates');
+  String get loanRates => _t('Bestehende Kreditraten', 'Existing loan rates');
+  String get freeAmount => _t('Frei verfügbar', 'Freely available');
+  String get maxRate => _t('Max. Rate (50 %)', 'Max. rate (50 %)');
+  String get monthlyRate => _t('Monatsrate', 'Monthly rate');
+  String get interestRate => _t('Zinssatz', 'Interest rate');
+  String get totalInterest => _t('Zinsen gesamt', 'Total interest');
+  String get affordable => _t('Tragbar', 'Affordable');
+  String get notAffordable => _t('Nicht tragbar', 'Not affordable');
+  String get contractLoan => _t('Kredit abschließen', 'Take out loan');
+  String get loanPaidOut => _t('Kredit ausgezahlt – das Geld ist auf dem Girokonto', 'Loan paid out – the money is in your current account');
+  String get remainingDebt => _t('Restschuld', 'Remaining debt');
+  String get nextDue => _t('nächste Rate', 'next instalment');
+  String get paidOff => _t('Komplett getilgt', 'Fully paid off');
+  String get repaymentPlan => _t('Tilgungsplan', 'Repayment plan');
+  String installmentsPaid(int paid, int total) => _t('$paid von $total Raten bezahlt', '$paid of $total instalments paid');
+  String get principal => _t('Tilgung', 'Principal');
+  String get interest => _t('Zinsen', 'Interest');
+
   // ---------- Profil (profile_screen.dart)
   String get profile => _t('Profil', 'Profile');
   String get name => _t('Name', 'Name');
