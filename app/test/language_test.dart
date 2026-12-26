@@ -4,6 +4,7 @@ import 'package:girokonto_app/api/api_client.dart';
 import 'package:girokonto_app/l10n/language.dart';
 import 'package:girokonto_app/l10n/strings.dart';
 import 'package:girokonto_app/screens/accounts_screen.dart';
+import 'package:girokonto_app/screens/login_screen.dart';
 import 'package:girokonto_app/widgets/language_switch.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -55,6 +56,19 @@ void main() {
     await tester.tap(find.text('DE'));
     await tester.pumpAndSettle();
     expect(find.text('Gesamtvermögen'), findsOneWidget);
+  });
+
+  testWidgets('Umschalter auf dem Login übersetzt den ganzen Screen', (tester) async {
+    await tester.pumpWidget(LanguageScope(child: const MaterialApp(home: LoginScreen())));
+    expect(find.text('Anmelden'), findsOneWidget);
+    expect(find.text('Passwort vergessen?'), findsOneWidget);
+
+    await tester.tap(find.text('EN'));
+    await tester.pumpAndSettle();
+    expect(find.text('Log in'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
+    expect(find.text('No account yet? Register'), findsOneWidget);
+    expect(find.text('Anmelden'), findsNothing);
   });
 
   test('Auswahl bleibt nach einem Neustart erhalten', () async {

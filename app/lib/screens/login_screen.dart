@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/strings.dart';
 import '../widgets/code_field.dart';
 import '../widgets/language_switch.dart';
 import 'forgot_password_screen.dart';
@@ -85,6 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final s = S.of(context);
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
@@ -105,17 +107,17 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextFormField(
                     controller: _email,
                     enabled: !_codeStep,
-                    decoration: const InputDecoration(labelText: 'E-Mail'),
+                    decoration: InputDecoration(labelText: s.email),
                     keyboardType: TextInputType.emailAddress,
-                    validator: (v) => v == null || !v.contains('@') ? 'E-Mail eingeben' : null,
+                    validator: (v) => v == null || !v.contains('@') ? s.enterEmail : null,
                   ),
                   const SizedBox(height: 12),
                   TextFormField(
                     controller: _password,
                     enabled: !_codeStep,
-                    decoration: const InputDecoration(labelText: 'Passwort'),
+                    decoration: InputDecoration(labelText: s.password),
                     obscureText: true,
-                    validator: (v) => v == null || v.isEmpty ? 'Passwort eingeben' : null,
+                    validator: (v) => v == null || v.isEmpty ? s.enterPassword : null,
                   ),
                   if (_codeStep) ...[
                     const SizedBox(height: 16),
@@ -130,25 +132,25 @@ class _LoginScreenState extends State<LoginScreen> {
                   FilledButton(
                     onPressed: _loading ? null : _login,
                     child: Text(_loading
-                        ? 'Bitte warten …'
+                        ? s.pleaseWait
                         : _codeStep
-                            ? 'Code bestätigen'
-                            : 'Anmelden'),
+                            ? s.confirmCode
+                            : s.login),
                   ),
                   if (_codeStep)
-                    TextButton(onPressed: _back, child: const Text('Zurück'))
+                    TextButton(onPressed: _back, child: Text(s.back))
                   else ...[
                     TextButton(
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
                       ),
-                      child: const Text('Passwort vergessen?'),
+                      child: Text(s.forgotPassword),
                     ),
                     TextButton(
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => const RegisterScreen()),
                       ),
-                      child: const Text('Noch kein Konto? Registrieren'),
+                      child: Text(s.noAccountRegister),
                     ),
                   ],
                 ],
