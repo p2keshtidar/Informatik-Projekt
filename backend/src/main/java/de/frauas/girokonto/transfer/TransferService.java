@@ -11,6 +11,7 @@ import de.frauas.girokonto.booking.BookingService.Line;
 import de.frauas.girokonto.booking.BookingType;
 import de.frauas.girokonto.common.ApiException;
 import de.frauas.girokonto.config.SecurityProperties;
+import de.frauas.girokonto.contact.ContactService;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -40,10 +41,12 @@ public class TransferService {
     private final NamedParameterJdbcTemplate jdbc;
     private final SecurityProperties.Transfer props;
     private final Clock clock;
+    private final ContactService contacts;
 
     public TransferService(RecipientResolver resolver, AccountService accountService, AccountRepository accounts,
                            BookingService bookingService, BookingRepository bookings,
-                           NamedParameterJdbcTemplate jdbc, SecurityProperties.Transfer props, Clock clock) {
+                           NamedParameterJdbcTemplate jdbc, SecurityProperties.Transfer props, Clock clock,
+                           ContactService contacts) {
         this.resolver = resolver;
         this.accountService = accountService;
         this.accounts = accounts;
@@ -52,6 +55,7 @@ public class TransferService {
         this.jdbc = jdbc;
         this.props = props;
         this.clock = clock;
+        this.contacts = contacts;
     }
 
     // Nur prüfen, wer das Geld bekommt (Schritt 1 in der App)
@@ -120,6 +124,9 @@ public class TransferService {
         Booking booking = bookingService.book(BookingType.TRANSFER, req.purpose().trim(), key, userId,
                 new Line(fromAccountId, -amount, CATEGORY),
                 new Line(to.account().getId(), amount, CATEGORY));
+        if (Boolean.TRUE.equals(req.saveContact()) && !to.user().getId().equals(userId)) {
+            contacts.addQuietly(userId, to.user().getId());
+        }
         return new TransferResultDto(booking.getId(), accounts.balanceOf(fromAccountId));
     }
 
