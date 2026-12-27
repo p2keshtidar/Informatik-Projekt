@@ -29,6 +29,7 @@ dependencies {
     implementation 'org.flywaydb:flyway-core'                                // Datenbank-Migrationen
     implementation 'org.flywaydb:flyway-database-postgresql'
     runtimeOnly 'org.postgresql:postgresql'                                  // JDBC-Treiber
+    implementation 'com.github.librepdf:openpdf:2.0.3'                       // PDF-Beleg (AB1b), Kontoauszug (AU1b)
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

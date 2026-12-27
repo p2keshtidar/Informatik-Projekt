@@ -35,4 +35,12 @@ public final class Iban {
         }
         return new BigInteger(digits.toString()).mod(NINETY_SEVEN).intValue() == 1;
     }
+
+    // DE89370400440532013000 → DE89 **** 3000 (Adressbuch, PDF-Beleg)
+    public static String mask(String iban) {
+        if (iban == null || iban.length() < 8) {
+            return iban;
+        }
+        return iban.substring(0, 4) + " **** " + iban.substring(iban.length() - 4);
+    }
 }
