@@ -7,6 +7,7 @@ import de.frauas.girokonto.booking.BookingService;
 import de.frauas.girokonto.booking.BookingService.Line;
 import de.frauas.girokonto.booking.BookingType;
 import de.frauas.girokonto.card.CardService;
+import de.frauas.girokonto.shared.SharedAccountService;
 import de.frauas.girokonto.common.ApiException;
 import de.frauas.girokonto.shop.ShopDtos.MerchantDto;
 import de.frauas.girokonto.shop.ShopDtos.ProductDto;
@@ -39,14 +40,16 @@ public class ShopService {
     private final AccountRepository accounts;
     private final BookingService bookingService;
     private final CardService cardService;
+    private final SharedAccountService sharedAccounts;
     private final Clock clock;
 
     public ShopService(JdbcTemplate jdbc, AccountRepository accounts, BookingService bookingService,
-                       CardService cardService, Clock clock) {
+                       CardService cardService, SharedAccountService sharedAccounts, Clock clock) {
         this.jdbc = jdbc;
         this.accounts = accounts;
         this.bookingService = bookingService;
         this.cardService = cardService;
+        this.sharedAccounts = sharedAccounts;
         this.clock = clock;
     }
 
@@ -72,27 +75,38 @@ public class ShopService {
     }
 
     // Kaufen mit der Karte vom Girokonto: Händler-Kategorie auf der Kundenzeile, HAENDLER bekommt das Geld.
+    // Mit accountId vom Gemeinschaftskonto (ohne Karte, RESTRICTED nur bis Tageslimit, keine Abos).
     // Abo-Produkt: Abo anlegen + erste Monatsrate sofort (dieser Monat ist damit bezahlt).
     @Transactional
     public PurchaseDto purchase(Long userId, PurchaseRequest req) {
         Product p = product(req.productId());
         Long main = accounts.findByOwnerIdAndType(userId, AccountType.MAIN)
                 .orElseThrow(() -> ApiException.badRequest("Du hast noch kein Girokonto")).getId();
+        boolean shared = req.accountId() != null && !req.accountId().equals(main);
+        Long from = shared ? req.accountId() : main;
         Long merchant = merchantAccountId();
         String key = "shop-" + userId + "-" + req.idempotencyKey();
 
+        if (shared && p.subscription()) {
+            throw ApiException.badRequest("Abos nur vom Girokonto");
+        }
         if (p.subscription() && hasActive(userId, p.id())) {
             throw ApiException.conflict("Dieses Abo hast du schon");
         }
-        bookingService.lockAccounts(List.of(main, merchant));
-        if (accounts.balanceOf(main) < p.priceCents()) {
+        bookingService.lockAccounts(List.of(from, merchant));
+        if (shared) {
+            sharedAccounts.requireCanSpend(userId, from, p.priceCents()); // kein Mitglied 403 · RESTRICTED-Limit 400
+        }
+        if (accounts.balanceOf(from) < p.priceCents()) {
             throw ApiException.badRequest("Nicht genug Guthaben");
         }
-        cardService.requireUsable(userId, p.priceCents()); // Karte gesperrt / Tageslimit → 400
+        if (!shared) {
+            cardService.requireUsable(userId, p.priceCents()); // Karte gesperrt / Tageslimit → 400
+        }
 
         BookingType type = p.subscription() ? BookingType.SUBSCRIPTION : BookingType.CARD;
         Booking booking = bookingService.book(type, p.merchant() + " · " + p.name(), key, userId,
-                new Line(main, -p.priceCents(), p.category()),
+                new Line(from, -p.priceCents(), p.category()),
                 new Line(merchant, p.priceCents(), null));
 
         Long subscriptionId = null;
@@ -107,7 +121,7 @@ public class ShopService {
                     subscriptionId, YearMonth.now(clock.withZone(ZONE)).toString(), booking.getId(),
                     Timestamp.from(clock.instant()));
         }
-        return new PurchaseDto(booking.getId(), accounts.balanceOf(main), subscriptionId);
+        return new PurchaseDto(booking.getId(), accounts.balanceOf(from), subscriptionId);
     }
 
     public List<SubscriptionDto> subscriptions(Long userId) {

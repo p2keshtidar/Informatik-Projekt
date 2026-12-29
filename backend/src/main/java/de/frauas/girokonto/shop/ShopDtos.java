@@ -19,7 +19,9 @@ public final class ShopDtos {
     }
 
     // idempotencyKey: doppelt tippen kauft nicht doppelt
-    public record PurchaseRequest(@NotNull Long productId, @NotBlank @Size(max = 60) String idempotencyKey) {
+    // accountId fehlt = Girokonto (mit Karte). accountId = Gemeinschaftskonto → Händlerzahlung von dort (§3.3)
+    public record PurchaseRequest(@NotNull Long productId, @NotBlank @Size(max = 60) String idempotencyKey,
+                                  Long accountId) {
     }
 
     // subscriptionId nur bei Abo-Produkten (sonst null)

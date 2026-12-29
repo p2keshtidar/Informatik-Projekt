@@ -73,6 +73,14 @@ public class SharedAccountController {
         return shared.setLimit(me.id(), id, userId, req.dailyLimitCents());
     }
 
+    // Modell B: Admin entfernt Mitglied, oder man tritt selbst aus (eigene userId) → 200 bzw. 204
+    @DeleteMapping("/{id}/members/{userId}")
+    public ResponseEntity<SharedAccountDto> removeMember(@AuthenticationPrincipal AuthUser me, @PathVariable Long id,
+                                                         @PathVariable Long userId) {
+        SharedAccountDto dto = shared.removeMember(me.id(), id, userId);
+        return dto == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(dto);
+    }
+
     @PostMapping("/{id}/deposit")
     public Map<String, Long> deposit(@AuthenticationPrincipal AuthUser me, @PathVariable Long id,
                                      @Valid @RequestBody DepositRequest req) {

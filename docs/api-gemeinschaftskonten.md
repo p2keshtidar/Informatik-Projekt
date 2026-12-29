@@ -1,12 +1,12 @@
 # API: Gemeinschaftskonten (§3.3)
 
-Backend: Devon (GK1, in main seit PR #34) · App: David (GK3).
+Backend: Devon (GK1, in main seit PR #34; GK2 Zustimmungen) · App: David (GK3, GK4).
 Alle Endpunkte brauchen `Authorization: Bearer <accessToken>`. Ohne Token → `401`.
 Beträge in **Cent**, Fehlerformat wie in `api-buchungen.md`.
 
 | Modell | Rollen | Wer darf was |
 |---|---|---|
-| **A** – alle gleichberechtigt | alle `CO_OWNER` | jeder: einzahlen, überweisen. Einladen und Auflösen: allein ja – **ab 2 Mitinhabern `409`** (Zustimmung aller kommt mit GK2) |
+| **A** – alle gleichberechtigt | alle `CO_OWNER` | jeder: einzahlen, überweisen. Einladen, Entfernen, Austreten, Auflösen, Modell ändern: allein direkt – **ab 2 Mitinhabern nur per Anfrage** (Abschnitt 10), direkt → `409` |
 | **B** – Admin + Eingeschränkte | `ADMIN`, `RESTRICTED` | `ADMIN`: alles, auch einladen, Limits ändern, auflösen · `RESTRICTED`: einzahlen und überweisen **bis zum eigenen Tageslimit** |
 
 Status eines Mitglieds: `INVITED` (eingeladen, noch kein Zugriff auf Saldo/Umsätze) → `ACTIVE`.
@@ -158,5 +158,102 @@ Modell A: nur allein (sonst `409`), Modell B: nur Admin (sonst `403`).
 
 ---
 
-**Kommt mit GK2 (Block 2):** Zustimmungs-Anfragen bei Modell A (`/{id}/requests`, approve/reject/cancel), Austritt,
-Admin entfernt Mitglied, Kauf im Shop vom Gemeinschaftskonto. Devon ergänzt dann diese Datei.
+## 10. Zustimmungen (Modell A ab 2 Mitinhabern, GK2)
+
+Alle **aktiven** Mitinhaber müssen zustimmen. Der Antragsteller stimmt mit dem Absenden zu.
+Einmal ablehnen → `REJECTED`. Antragsteller nimmt zurück → `CANCELLED`. Nach **7 Tagen** → `EXPIRED`.
+Je Konto höchstens **eine** offene Anfrage. Alle anderen bekommen eine Benachrichtigung
+(Typ `APPROVAL_REQUEST`, Feld `approvalRequestId`), am Ende alle eine `APPROVAL_DONE`.
+
+| action | Extra-Feld | was passiert nach Zustimmung aller |
+|---|---|---|
+| `CHANGE_MODEL` | `"newModel": "B"` | Konto wird Modell B, alle werden `ADMIN` |
+| `ADD_MEMBER` | `"recipient"`: IBAN/E-Mail/Telefon | Person wird eingeladen (`INVITED`, muss noch annehmen) |
+| `REMOVE_MEMBER` | `"targetUserId"` | Person ist raus |
+| `LEAVE` | – | Antragsteller ist raus. **Bei nur 2 Mitinhabern = Auflösung** → nur bei 0,00 € |
+| `CLOSE` | – | Konto aufgelöst, nur bei 0,00 € |
+
+### Anfrage stellen
+
+`POST /api/shared-accounts/{id}/requests`
+
+```json
+{ "action": "CHANGE_MODEL", "newModel": "B" }
+```
+
+Antwort `201`:
+
+```json
+{
+  "id": 15,
+  "accountId": 245,
+  "action": "CHANGE_MODEL",
+  "status": "PENDING",
+  "requestedBy": 208,
+  "requestedByName": "Anna Apfel",
+  "targetUserId": null,
+  "targetName": null,
+  "newModel": "B",
+  "createdAt": "2026-12-21T09:30:04.387315Z",
+  "expiresAt": "2026-12-28T09:30:04.387315Z",
+  "approvals": 1,
+  "needed": 2,
+  "myVote": "APPROVE",
+  "canVote": false,
+  "canCancel": true
+}
+```
+
+`canVote` / `canCancel` sagen der App, welche Knöpfe sie zeigt. Restzeit = `expiresAt` − jetzt.
+
+| Status | message | wann |
+|---|---|---|
+| 409 | Es gibt schon eine offene Anfrage für dieses Konto | |
+| 400 | Allein brauchst du keine Anfrage – direkt ändern | nur 1 aktiver Mitinhaber |
+| 400 | Anfragen gibt es nur bei Modell A | |
+| 400 | Das Konto muss leer sein (0,00 €) | `CLOSE`, oder `LEAVE` zu zweit |
+| 409 | Diese Person ist schon Mitglied oder eingeladen | `ADD_MEMBER` |
+
+### Anfragen eines Kontos
+
+`GET /api/shared-accounts/{id}/requests` → `200`, neueste zuerst, gleiche Objekte wie oben
+(bei Ben: `"myVote": null, "canVote": true, "canCancel": false`).
+
+### Abstimmen / zurücknehmen
+
+`POST /api/shared-accounts/{id}/requests/{requestId}/approve` · `…/reject` · `…/cancel` → `200` mit der Anfrage.
+
+Nach der letzten Zustimmung: `"status": "APPROVED", "approvals": 2, "needed": 2` – die Änderung ist schon ausgeführt.
+
+| Status | message |
+|---|---|
+| 409 | Die Anfrage ist nicht mehr offen (abgelehnt, zurückgenommen, abgelaufen, angenommen) |
+| 409 | Du hast schon abgestimmt |
+| 403 | Nur wer die Anfrage gestellt hat, kann sie zurücknehmen (`cancel`) |
+
+## 11. Mitglied entfernen / austreten (Modell B)
+
+`DELETE /api/shared-accounts/{id}/members/{userId}`
+
+- Admin entfernt ein anderes Mitglied (auch nur Eingeladene) → `200` mit dem Konto (wie Abschnitt 3).
+- Eigene `userId` = selbst austreten → `204`.
+- Der letzte Admin kann nicht gehen → `400`. Kein Admin und fremde `userId` → `403`.
+- Bei Modell A → `409` (dort per Anfrage `LEAVE` / `REMOVE_MEMBER`).
+
+## 12. Im Shop vom Gemeinschaftskonto zahlen
+
+`POST /api/shop/purchases` hat das optionale Feld `accountId`:
+
+```json
+{ "productId": 1, "idempotencyKey": "…", "accountId": 245 }
+```
+
+Antwort `201` wie bisher, `newBalanceCents` = neuer Stand des **Gemeinschaftskontos**:
+
+```json
+{ "bookingId": 289, "newBalanceCents": 5500, "subscriptionId": null }
+```
+
+Ohne `accountId` → wie bisher vom Girokonto mit Karte. Vom Gemeinschaftskonto: ohne Kartenprüfung,
+`RESTRICTED` nur bis zum Tageslimit (`400` „Dein Tageslimit … ist überschritten“), kein Mitglied → `403`,
+**Abos nur vom Girokonto** → `400` „Abos nur vom Girokonto“.
