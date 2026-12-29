@@ -58,6 +58,30 @@ class S {
   String get totalAssets => _t('Gesamtvermögen', 'Total assets');
   String get noBookings => _t('Noch keine Buchungen', 'No transactions yet');
 
+  // ---------- Karte (KC1a, card_screen.dart)
+  String get card => _t('Karte', 'Card');
+  String get cardActive => _t('Aktiv', 'Active');
+  String get cardLocked => _t('Gesperrt', 'Locked');
+  String get validUntil => _t('Gültig bis', 'Valid until');
+  String get cardDailyLimit => _t('Tageslimit', 'Daily limit');
+  String get lockCard => _t('Karte sperren (Notfall)', 'Lock card (emergency)');
+  String get unlockCard => _t('Karte entsperren', 'Unlock card');
+  String get cardLockedInfo =>
+      _t('Karte gesperrt – Zahlungen werden abgelehnt', 'Card locked – payments will be declined');
+  String get cardUnlockedInfo => _t('Karte wieder aktiv', 'Card active again');
+  String get changeLimit => _t('Tageslimit ändern', 'Change daily limit');
+  String get limitHint => _t('0 bis 2.000 €', '€0 to €2,000');
+  String get limitSaved => _t('Tageslimit gespeichert', 'Daily limit saved');
+  String get orderPhysical => _t('Physische Karte bestellen', 'Order physical card');
+  String get orderPhysicalHint => _t('Kostet einmalig 10,00 € (wird vom Girokonto abgebucht).',
+      'One-off fee of €10.00 (charged to your current account).');
+  String get order => _t('Bestellen', 'Order');
+  String get orderDone => _t('Bestellung abgeschlossen', 'Order completed');
+  String physicalOrderedOn(String date) =>
+      _t('Physische Karte bestellt am $date', 'Physical card ordered on $date');
+  String get noNfc =>
+      _t('Kontaktlos (NFC) gibt es in der Simulation nicht.', 'Contactless (NFC) is not part of the simulation.');
+
   // ---------- Kredit (loan_screen.dart)
   String get loans => _t('Kredite', 'Loans');
   String get newLoan => _t('Neuer Kredit', 'New loan');
