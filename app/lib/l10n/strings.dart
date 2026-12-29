@@ -142,6 +142,23 @@ class S {
   String get invalidAmount => _t('Bitte einen gültigen Betrag eingeben', 'Please enter a valid amount');
   String get salarySaved => _t('Gehalt gespeichert', 'Salary saved');
 
+  // ---------- Konto löschen (LO2, delete_account_screen.dart)
+  String get deleteAccount => _t('Konto löschen', 'Delete account');
+  String get deleteNotPossible =>
+      _t('Löschen ist noch nicht möglich. Bitte zuerst:', 'Deleting is not possible yet. Please first:');
+  String get deleteInfo => _t(
+      'Dein Konto wird geschlossen und deine Daten werden anonymisiert. Buchungen bleiben für die Buchführung erhalten, '
+          'bei anderen steht dann „Gelöschter Nutzer“. Das kann nicht rückgängig gemacht werden.',
+      'Your account will be closed and your data anonymised. Bookings are kept for accounting; '
+          'others will see “Deleted user”. This cannot be undone.');
+  String get confirmWithPassword => _t('Zur Bestätigung dein Passwort', 'Your password to confirm');
+  String get deleteForever => _t('Konto endgültig löschen', 'Delete account permanently');
+  String get deleteReallyTitle => _t('Wirklich löschen?', 'Really delete?');
+  String get deleteReallyText => _t('Das kann nicht rückgängig gemacht werden.', 'This cannot be undone.');
+  String get delete => _t('Löschen', 'Delete');
+  String get accountDeleted => _t('Dein Konto wurde gelöscht.', 'Your account has been deleted.');
+  String get passwordMissing => _t('Bitte Passwort eingeben', 'Please enter your password');
+
   // ---------- Umsätze-Filter (UM1)
   String get filter => _t('Filter', 'Filter');
   String get period => _t('Zeitraum', 'Period');
