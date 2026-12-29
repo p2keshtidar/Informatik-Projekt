@@ -7,6 +7,7 @@ import '../models/app_notification.dart';
 import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
+import '../models/card.dart';
 import '../models/loan.dart';
 import '../models/shared_account.dart';
 import '../models/shop.dart';
@@ -229,6 +230,17 @@ class ApiClient {
       (await _get('/api/notifications/unread-count') as Map<String, dynamic>)['count'] as int;
 
   Future<void> markRead(int id) => _post('/api/notifications/$id/read', {});
+
+  // ---------- Karte (KC1a, docs/api-karte-kategorien.md) ----------
+  PaymentCard _card(dynamic json) => PaymentCard.fromJson(json as Map<String, dynamic>);
+
+  Future<PaymentCard> card() async => _card(await _get('/api/card'));
+  Future<PaymentCard> lockCard() async => _card(await _put('/api/card/lock', {}));
+  Future<PaymentCard> unlockCard() async => _card(await _put('/api/card/unlock', {}));
+  Future<PaymentCard> setCardLimit(int dailyLimitCents) async =>
+      _card(await _put('/api/card/limit', {'dailyLimitCents': dailyLimitCents}));
+  // 10 € Gebühr, nur einmal (sonst 409 "Die physische Karte ist schon bestellt")
+  Future<PaymentCard> orderPhysicalCard() async => _card(await _post('/api/card/physical', {}));
 
   // ---------- Kredit (KR2) ----------
   Future<List<Loan>> loans() async {

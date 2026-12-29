@@ -16,6 +16,7 @@ import '../widgets/category_icon.dart';
 import '../widgets/copy_button.dart';
 import '../widgets/language_switch.dart';
 import 'notifications_screen.dart';
+import 'card_screen.dart';
 import 'loan_screen.dart';
 import 'savings_screen.dart';
 import 'shared_accounts_screen.dart';
@@ -215,6 +216,19 @@ class _AccountsScreenState extends State<AccountsScreen> with WidgetsBindingObse
                         MaterialPageRoute(builder: (_) => SharedAccountsScreen(api: _api)),
                       );
                       if (mounted) _reload();
+                    },
+                  ),
+                ),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.credit_card),
+                    title: Text(s.card),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => CardScreen(api: _api)),
+                      );
+                      if (mounted) _reload(); // Gebühr der physischen Karte ändert den Kontostand
                     },
                   ),
                 ),
