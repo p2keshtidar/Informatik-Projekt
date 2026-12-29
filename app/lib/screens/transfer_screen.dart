@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
 
 import '../api/api_client.dart';
+import '../l10n/strings.dart';
 import '../models/booking.dart';
+import '../models/contact.dart';
 import '../theme/app_theme.dart';
 import '../util/money.dart';
+import 'contacts_screen.dart';
 
 // Überweisung an andere PHD-Kontor-Nutzer (IBAN, E-Mail oder Telefon).
 // Mit fromSharedAccountId: vom Gemeinschaftskonto (GK3), sonst vom Girokonto.
@@ -30,6 +33,7 @@ class _TransferScreenState extends State<TransferScreen> {
   Recipient? _checked;
   bool _sending = false;
   String? _error;
+  bool _saveContact = false; // AB1a: Empfänger nach der Überweisung ins Adressbuch
 
   @override
   void dispose() {
@@ -66,6 +70,7 @@ class _TransferScreenState extends State<TransferScreen> {
               amountCents: parseEuro(_amount.text)!,
               purpose: _purpose.text.trim(),
               idempotencyKey: _key,
+              saveContact: _saveContact,
             )
           : await _api.transferShared(
               shared,
@@ -84,6 +89,7 @@ class _TransferScreenState extends State<TransferScreen> {
       _purpose.clear();
       setState(() {
         _checked = null;
+        _saveContact = false;
         _key = const Uuid().v4();
       });
     } on ApiException catch (e) {
@@ -93,10 +99,33 @@ class _TransferScreenState extends State<TransferScreen> {
     }
   }
 
+  // Adressbuch öffnen, angetippten Empfänger übernehmen
+  Future<void> _pickContact() async {
+    final c = await Navigator.of(context).push<Contact>(
+      MaterialPageRoute(builder: (_) => ContactsScreen(api: _api)),
+    );
+    if (c == null || !mounted) return;
+    setState(() {
+      _recipient.text = c.iban;
+      _checked = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Überweisen')),
+      appBar: AppBar(
+        title: const Text('Überweisen'),
+        actions: [
+          IconButton(
+            key: const Key('openContacts'),
+            tooltip: s.contacts,
+            icon: const Icon(Icons.contacts),
+            onPressed: _pickContact,
+          ),
+        ],
+      ),
       body: Form(
         key: _form,
         child: ListView(
@@ -145,6 +174,16 @@ class _TransferScreenState extends State<TransferScreen> {
               decoration: const InputDecoration(labelText: 'Verwendungszweck'),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Bitte Verwendungszweck eingeben' : null,
             ),
+            // nur vom Girokonto (das Backend speichert nur bei /api/transfers)
+            if (widget.fromSharedAccountId == null)
+              CheckboxListTile(
+                key: const Key('saveContact'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _saveContact,
+                onChanged: (v) => setState(() => _saveContact = v ?? false),
+                title: Text(s.saveRecipient),
+              ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),

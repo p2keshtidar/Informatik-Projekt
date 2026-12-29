@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -8,6 +9,7 @@ import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
 import '../models/card.dart';
+import '../models/contact.dart';
 import '../models/deletion_check.dart';
 import '../models/loan.dart';
 import '../models/shared_account.dart';
@@ -122,21 +124,47 @@ class ApiClient {
       await _post('/api/transfers/check', {'recipient': recipient}) as Map<String, dynamic>);
 
   // Gleicher idempotencyKey zweimal = nur eine Buchung. Antwort: neuer Kontostand
+  // saveContact: true → Empfänger danach im Adressbuch (AB1a)
   Future<int> transfer({
     required String recipient,
     required int amountCents,
     required String purpose,
     required String idempotencyKey,
+    bool saveContact = false,
   }) async {
     final json = await _post('/api/transfers', {
       'recipient': recipient,
       'amountCents': amountCents,
       'purpose': purpose,
       'idempotencyKey': idempotencyKey,
+      if (saveContact) 'saveContact': true,
     }) as Map<String, dynamic>;
     return json['newBalanceCents'] as int;
   }
   
+  // ---------- Adressbuch + Beleg (AB1a, docs/api-adressbuch-loeschen.md) ----------
+  Future<List<Contact>> contacts() async =>
+      ((await _get('/api/contacts')) as List).map((e) => Contact.fromJson(e as Map<String, dynamic>)).toList();
+
+  // recipient = IBAN, E-Mail oder Telefon. Doppelt → 409, sich selbst → 400, unbekannt → 404
+  Future<Contact> addContact(String recipient, {String? nickname}) async =>
+      Contact.fromJson(await _post('/api/contacts', {
+        'recipient': recipient,
+        if (nickname != null && nickname.trim().isNotEmpty) 'nickname': nickname.trim(),
+      }) as Map<String, dynamic>);
+
+  Future<void> deleteContact(int id) => _delete('/api/contacts/$id');
+
+  // PDF-Beleg einer Buchung als Bytes (403 fremde Buchung, 404 unbekannt)
+  Future<Uint8List> receiptPdf(int bookingId) async {
+    final path = '/api/bookings/$bookingId/receipt.pdf';
+    Future<http.Response> load() async => _http.get(_uri(path), headers: await _headers());
+    var res = await load();
+    if (res.statusCode == 401 && await _refresh()) res = await load();
+    if (res.statusCode >= 200 && res.statusCode < 300) return res.bodyBytes;
+    return _decode(res) as Uint8List; // _decode wirft die ApiException mit dem Text vom Server
+  }
+
   // ---------- Online-Shop (DA3a) ----------
 
   Future<List<Merchant>> merchants() async {
