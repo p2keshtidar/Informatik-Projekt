@@ -31,7 +31,7 @@ import java.util.List;
 import java.util.Locale;
 
 // §3.3 Gemeinschaftskonten (GK1): anlegen, einladen, annehmen, einzahlen, überweisen, Limit, auflösen.
-// Zustimmungen bei Modell A mit mehreren Mitinhabern und Austritt kommen in GK2.
+// Zustimmungen bei Modell A mit mehreren Mitinhabern: ApprovalService (GK2).
 @Service
 public class SharedAccountService {
 
@@ -166,6 +166,59 @@ public class SharedAccountService {
         jdbc.update("UPDATE account_member SET daily_limit_cents = ? WHERE account_id = ? AND user_id = ?",
                 dailyLimitCents, accountId, memberId);
         return dto(account, userId);
+    }
+
+    // Modell B: Admin entfernt ein Mitglied (auch Eingeladene) · jedes Mitglied kann selbst austreten.
+    // Der letzte Admin kann nicht gehen, solange andere da sind. Modell A: nur per Anfrage (ApprovalService).
+    @Transactional
+    public SharedAccountDto removeMember(Long userId, Long accountId, Long memberId) {
+        Account account = requireShared(accountId);
+        Member me = requireActiveMember(accountId, userId);
+        if ("A".equals(account.getShareModel())) {
+            throw ApiException.conflict("Bei Modell A per Anfrage: austreten (LEAVE) oder entfernen (REMOVE_MEMBER)");
+        }
+        boolean self = memberId.equals(userId);
+        if (!self) {
+            requireAdmin(me);
+        }
+        Member target = member(accountId, memberId);
+        if (target == null) {
+            throw ApiException.notFound("Mitglied nicht gefunden");
+        }
+        if (target.active() && target.role() == MemberRole.ADMIN) {
+            Integer admins = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM account_member
+                     WHERE account_id = ? AND status = 'ACTIVE' AND role = 'ADMIN'""", Integer.class, accountId);
+            Integer active = jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM account_member WHERE account_id = ? AND status = 'ACTIVE'", Integer.class,
+                    accountId);
+            if (admins != null && admins <= 1) {
+                throw ApiException.badRequest(active != null && active <= 1
+                        ? "Als Letzte(r) bitte das Konto auflösen"
+                        : "Der letzte Admin kann nicht gehen – erst ein anderes Mitglied zum Admin machen");
+            }
+        }
+        jdbc.update("DELETE FROM account_member WHERE account_id = ? AND user_id = ?", accountId, memberId);
+        if (!self) {
+            notifications.notify(memberId, "SHARED_REMOVED", "Aus Gemeinschaftskonto entfernt",
+                    "Du bist nicht mehr Mitglied von „" + account.getName() + "“.");
+        }
+        return self ? null : dto(account, userId);
+    }
+
+    // Für den Shop (Händlerzahlung vom Gemeinschaftskonto): Mitglied? RESTRICTED nur bis zum Tageslimit.
+    // Aufrufer hat das Konto schon gesperrt (lockAccounts) und prüft die Deckung selbst.
+    @Transactional(readOnly = true)
+    public void requireCanSpend(Long userId, Long accountId, long amountCents) {
+        requireShared(accountId);
+        Member me = requireActiveMember(accountId, userId);
+        if (me.role() == MemberRole.RESTRICTED) {
+            long spent = spentToday(accountId, userId);
+            if (spent + amountCents > me.dailyLimitCents()) {
+                throw ApiException.badRequest("Dein Tageslimit von " + euro(me.dailyLimitCents())
+                        + " € ist überschritten (heute schon " + euro(spent) + " €)");
+            }
+        }
     }
 
     // ------------------------------------------------------------------ Geld
