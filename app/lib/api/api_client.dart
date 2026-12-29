@@ -8,6 +8,7 @@ import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
 import '../models/card.dart';
+import '../models/deletion_check.dart';
 import '../models/loan.dart';
 import '../models/shared_account.dart';
 import '../models/shop.dart';
@@ -230,6 +231,22 @@ class ApiClient {
       (await _get('/api/notifications/unread-count') as Map<String, dynamic>)['count'] as int;
 
   Future<void> markRead(int id) => _post('/api/notifications/$id/read', {});
+
+  // ---------- Konto löschen (LO2, docs/api-adressbuch-loeschen.md) ----------
+  Future<DeletionCheck> deletionCheck() async =>
+      DeletionCheck.fromJson(await _get('/api/users/me/deletion-check') as Map<String, dynamic>);
+
+  // DELETE mit Body (Passwort). Falsches Passwort / Voraussetzung fehlt → 400, kein 401.
+  // Danach gelten keine Tokens mehr → lokal löschen.
+  Future<void> deleteAccount(String password) async {
+    await _send('/api/users/me', () async {
+      final req = http.Request('DELETE', _uri('/api/users/me'))
+        ..headers.addAll(await _headers())
+        ..body = jsonEncode({'password': password});
+      return http.Response.fromStream(await _http.send(req));
+    });
+    await _tokens.clear();
+  }
 
   // ---------- Karte (KC1a, docs/api-karte-kategorien.md) ----------
   PaymentCard _card(dynamic json) => PaymentCard.fromJson(json as Map<String, dynamic>);

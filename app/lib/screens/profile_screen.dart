@@ -9,6 +9,7 @@ import '../widgets/copy_button.dart';
 import '../widgets/language_switch.dart';
 import '../widgets/theme_switch.dart';
 import '../widgets/password_checklist.dart';
+import 'delete_account_screen.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -270,6 +271,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 leading: const Icon(Icons.logout),
                 title: Text(s.logout),
                 onTap: _logout,
+              ),
+              ListTile(
+                key: const Key('deleteAccount'),
+                leading: Icon(Icons.delete_forever, color: Theme.of(context).colorScheme.error),
+                title: Text(s.deleteAccount, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                onTap: () => Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => DeleteAccountScreen(api: _api))),
               ),
             ],
           );
