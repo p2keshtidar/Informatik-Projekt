@@ -19,6 +19,7 @@ public class BookingQueryService {
 
     public static final int DEFAULT_SIZE = 20;
     public static final int MAX_SIZE = 100;
+    public static final int EXPORT_MAX = 10_000;
 
     // "von 01.12. bis 05.12." meint deutsche Kalendertage, gespeichert wird in UTC
     private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
@@ -86,6 +87,30 @@ public class BookingQueryService {
         validate(filter, page, size);
 
         MapSqlParameterSource params = new MapSqlParameterSource("accountId", accountId);
+        String where = where(filter, params);
+
+        long total = jdbc.queryForObject("SELECT COUNT(*) FROM (" + BASE + where + ") c", params, Long.class);
+
+        params.addValue("limit", size);
+        params.addValue("offset", (long) page * size);
+        List<BookingItemDto> items = jdbc.query(
+                BASE + where + " ORDER BY booked_at DESC, id DESC LIMIT :limit OFFSET :offset", params, ITEM);
+
+        return new Page(items, page, size, total, (long) (page + 1) * size < total);
+    }
+
+    // §7 Kontoauszug + CSV-Export: alle passenden Umsätze ohne Seiten, älteste zuerst (höchstens EXPORT_MAX)
+    @Transactional(readOnly = true)
+    public List<BookingItemDto> allBookingsOf(Long userId, Long accountId, Filter filter) {
+        accountService.requireReadableAccount(userId, accountId);
+        validate(filter, 0, 1);
+        MapSqlParameterSource params = new MapSqlParameterSource("accountId", accountId)
+                .addValue("limit", EXPORT_MAX);
+        return jdbc.query(BASE + where(filter, params) + " ORDER BY booked_at, id LIMIT :limit", params, ITEM);
+    }
+
+    // WHERE-Teil für die Filter, Werte landen in params
+    private static String where(Filter filter, MapSqlParameterSource params) {
         StringBuilder where = new StringBuilder(" WHERE 1 = 1");
         if (filter.from() != null) {
             where.append(" AND booked_at >= :from");
@@ -108,15 +133,7 @@ public class BookingQueryService {
             where.append(" AND (description ILIKE :q ESCAPE '\\' OR counterparty_name ILIKE :q ESCAPE '\\')");
             params.addValue("q", "%" + escapeLike(filter.q().trim()) + "%");
         }
-
-        long total = jdbc.queryForObject("SELECT COUNT(*) FROM (" + BASE + where + ") c", params, Long.class);
-
-        params.addValue("limit", size);
-        params.addValue("offset", (long) page * size);
-        List<BookingItemDto> items = jdbc.query(
-                BASE + where + " ORDER BY booked_at DESC, id DESC LIMIT :limit OFFSET :offset", params, ITEM);
-
-        return new Page(items, page, size, total, (long) (page + 1) * size < total);
+        return where.toString();
     }
 
     // Eine Buchung mit allen Zeilen. Erlaubt, wenn mindestens eine Zeile ein eigenes Konto betrifft.
