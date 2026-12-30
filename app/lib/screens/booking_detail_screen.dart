@@ -1,20 +1,46 @@
 import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
+import '../l10n/strings.dart';
 import '../models/booking.dart';
 import '../util/money.dart';
+import '../util/save_file.dart';
 
 // Eine Buchung mit allen Zeilen (wer hat wie viel bekommen/gegeben)
 class BookingDetailScreen extends StatelessWidget {
   final int bookingId;
   final ApiClient? api;
+  final FileSaver saver; // Tests übergeben eine eigene Funktion
 
-  const BookingDetailScreen({super.key, required this.bookingId, this.api});
+  const BookingDetailScreen({super.key, required this.bookingId, this.api, this.saver = saveFile});
+
+  // §2 PDF-Beleg laden und speichern/teilen (AB1a)
+  Future<void> _receipt(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await (api ?? ApiClient()).receiptPdf(bookingId);
+      await saver(bytes, 'Beleg-$bookingId.pdf', 'application/pdf');
+    } on ApiException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Buchung')),
+      appBar: AppBar(
+        title: const Text('Buchung'),
+        actions: [
+          Builder(
+            builder: (context) => IconButton(
+              key: const Key('receipt'),
+              tooltip: S.of(context).receiptPdf,
+              icon: const Icon(Icons.picture_as_pdf),
+              onPressed: () => _receipt(context),
+            ),
+          ),
+        ],
+      ),
       body: FutureBuilder<BookingDetail>(
         future: (api ?? ApiClient()).booking(bookingId),
         builder: (context, snapshot) {

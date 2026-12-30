@@ -170,6 +170,18 @@ class S {
   String fromAmount(String a) => _t('ab $a', 'from $a');
   String toAmount(String a) => _t('bis $a', 'up to $a');
 
+  // ---------- Adressbuch + Beleg (AB1a, contacts_screen.dart)
+  String get contacts => _t('Adressbuch', 'Address book');
+  String get noContacts => _t('Noch keine Empfänger gespeichert', 'No saved recipients yet');
+  String get addContact => _t('Empfänger hinzufügen', 'Add recipient');
+  String get nicknameOptional => _t('Spitzname (optional)', 'Nickname (optional)');
+  String get add => _t('Hinzufügen', 'Add');
+  String get contactAdded => _t('Empfänger gespeichert', 'Recipient saved');
+  String get contactDeleted => _t('Empfänger gelöscht', 'Recipient deleted');
+  String deleteContactQuestion(String name) => _t('„$name“ aus dem Adressbuch löschen?', 'Delete “$name” from the address book?');
+  String get saveRecipient => _t('Empfänger im Adressbuch speichern', 'Save recipient in address book');
+  String get receiptPdf => _t('Beleg als PDF', 'Receipt as PDF');
+
   // ---------- Gemeinschaftskonten (GK3)
   String get sharedAccounts => _t('Gemeinschaftskonten', 'Shared accounts');
   String get newSharedAccount => _t('Neues Gemeinschaftskonto', 'New shared account');
