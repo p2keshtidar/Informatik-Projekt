@@ -95,6 +95,7 @@ public class AccountDeletionService {
         jdbc.update("DELETE FROM mail_code WHERE user_id = ?", userId);
         jdbc.update("DELETE FROM card WHERE user_id = ?", userId);
         jdbc.update("DELETE FROM notification WHERE user_id = ?", userId);
+        jdbc.update("DELETE FROM fixed_cost WHERE user_id = ?", userId);                               // FA1 Fixkosten
         jdbc.update("DELETE FROM contact WHERE owner_id = ? OR contact_user_id = ?", userId, userId);  // eigene + bei anderen
         jdbc.update("DELETE FROM account_member WHERE user_id = ?", userId);                           // offene Einladungen
         jdbc.update("UPDATE subscription SET status = 'CANCELLED', cancelled_at = ? WHERE user_id = ? AND status = 'ACTIVE'",
