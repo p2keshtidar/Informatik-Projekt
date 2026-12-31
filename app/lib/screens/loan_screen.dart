@@ -88,7 +88,10 @@ class _LoansScreenState extends State<LoansScreen> {
 
 class LoanCalculatorScreen extends StatefulWidget {
   final ApiClient? api;
-  const LoanCalculatorScreen({super.key, this.api});
+  // FA1a: aus der Finanzanalyse vorausgefüllt (Fixausgaben = eigene Fixkosten, Sonstige = Abos)
+  final int? initialFixedCents;
+  final int? initialOtherCents;
+  const LoanCalculatorScreen({super.key, this.api, this.initialFixedCents, this.initialOtherCents});
 
   @override
   State<LoanCalculatorScreen> createState() => _LoanCalculatorScreenState();
@@ -98,8 +101,8 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
   late final ApiClient _api = widget.api ?? ApiClient();
   final _amount = TextEditingController();
   final _months = TextEditingController(text: '24');
-  final _fixed = TextEditingController(text: '0');
-  final _other = TextEditingController(text: '0');
+  late final _fixed = TextEditingController(text: centsToInput(widget.initialFixedCents ?? 0));
+  late final _other = TextEditingController(text: centsToInput(widget.initialOtherCents ?? 0));
   String _purpose = 'CAR';
   LoanOffer? _offer;
   String? _error;
@@ -155,6 +158,26 @@ class _LoanCalculatorScreenState extends State<LoanCalculatorScreen> {
         _error = e.message;
         _busy = false;
       });
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialFixedCents == null) _prefillFixedCosts();
+  }
+
+  // FA1a: gespeicherte Fixkosten als Fixausgaben eintragen, solange der Nutzer noch nichts geändert hat
+  Future<void> _prefillFixedCosts() async {
+    try {
+      final total = (await _api.fixedCosts()).totalCents;
+      if (!mounted || total == 0 || _fixed.text != centsToInput(0)) return;
+      setState(() {
+        _fixed.text = centsToInput(total);
+        _offer = null;
+      });
+    } catch (_) {
+      // ohne Fixkosten geht der Rechner trotzdem
     }
   }
 

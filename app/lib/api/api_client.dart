@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../models/account.dart';
+import '../models/analysis.dart';
 import '../models/app_notification.dart';
 import '../models/savings_plan.dart';
 import '../models/user.dart';
@@ -316,6 +317,24 @@ class ApiClient {
   // abschließen: Geld kommt sofort aufs Girokonto
   Future<Loan> createLoan(Map<String, dynamic> input) async =>
       Loan.fromJson(await _post('/api/loans', input) as Map<String, dynamic>);
+
+  // ---------- Finanzanalyse + Fixkosten (FA1a, docs/api-finanzanalyse.md) ----------
+  // month = "2026-12", null = laufender Simulationsmonat
+  Future<Analysis> analysis({String? month}) async => Analysis.fromJson(
+      await _get('/api/analysis${month == null ? '' : '?month=$month'}') as Map<String, dynamic>);
+
+  Future<FixedCostList> fixedCosts() async =>
+      FixedCostList.fromJson(await _get('/api/fixed-costs') as Map<String, dynamic>);
+
+  Future<FixedCost> addFixedCost(String name, int amountCents, String category) async => FixedCost.fromJson(
+      await _post('/api/fixed-costs', {'name': name, 'amountCents': amountCents, 'category': category})
+          as Map<String, dynamic>);
+
+  Future<FixedCost> updateFixedCost(int id, String name, int amountCents, String category) async =>
+      FixedCost.fromJson(await _put('/api/fixed-costs/$id', {'name': name, 'amountCents': amountCents, 'category': category})
+          as Map<String, dynamic>);
+
+  Future<void> deleteFixedCost(int id) => _delete('/api/fixed-costs/$id');
 
   // ---------- Sparpläne (H4a) ----------
   Future<List<SavingsPlan>> savings() async {
