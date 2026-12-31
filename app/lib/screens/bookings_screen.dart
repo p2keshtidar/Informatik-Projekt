@@ -8,6 +8,7 @@ import '../widgets/amount_text.dart';
 import '../widgets/booking_filter.dart';
 import '../widgets/category_icon.dart';
 import 'booking_detail_screen.dart';
+import 'categories_screen.dart';
 
 // Umsätze eines Kontos. Ohne accountId: das Girokonto (MAIN) des Nutzers.
 // Auch für Sparkonto, Kreditkonto und Gemeinschaftskonto (accountId mitgeben).
@@ -95,6 +96,14 @@ class _BookingsScreenState extends State<BookingsScreen> {
         title: Text(widget.title ?? s.navBookings),
         actions: [
           IconButton(
+            key: const Key('categoriesButton'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => CategoriesScreen(api: _api)),
+            ),
+            tooltip: s.categories,
+            icon: const Icon(Icons.label_outline),
+          ),
+          IconButton(
             key: const Key('filterButton'),
             onPressed: _openFilter,
             tooltip: s.filter,
@@ -132,7 +141,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
                 itemCount: _items.length + 1,
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (context, i) {
-                  if (i < _items.length) return _BookingTile(item: _items[i]);
+                  if (i < _items.length) {
+                    return _BookingTile(item: _items[i], api: _api, onChanged: () => _load(reset: true));
+                  }
+
                   if (_loading) {
                     return const Padding(
                       padding: EdgeInsets.all(24),
@@ -160,8 +172,10 @@ class _BookingsScreenState extends State<BookingsScreen> {
 
 class _BookingTile extends StatelessWidget {
   final BookingItem item;
+  final ApiClient api;
+  final VoidCallback onChanged; // Kategorie geändert → Liste neu laden (KA1a)
 
-  const _BookingTile({required this.item});
+  const _BookingTile({required this.item, required this.api, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -171,9 +185,12 @@ class _BookingTile extends StatelessWidget {
       subtitle: Text('${formatDateTime(item.bookedAt)} · ${item.description}'
           '${item.category == null ? '' : ' · ${item.category}'}'),
       trailing: AmountText(item.amountCents),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => BookingDetailScreen(bookingId: item.id)),
-      ),
+      onTap: () async {
+        final changed = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => BookingDetailScreen(bookingId: item.id, api: api)),
+        );
+        if (changed == true) onChanged();
+      },
     );
   }
 }
