@@ -171,6 +171,35 @@ class S {
   String get invalidAmount => _t('Bitte einen gültigen Betrag eingeben', 'Please enter a valid amount');
   String get salarySaved => _t('Gehalt gespeichert', 'Salary saved');
 
+  // ---------- Admin: Simulationszeit (AD1, admin_screen.dart)
+  String get adminSim => _t('Admin: Simulationszeit', 'Admin: simulation time');
+  String get adminSimSubtitle =>
+      _t('Monat vorspulen für Demos', 'Fast-forward a month for demos');
+  String get simDate => _t('Simulationsdatum', 'Simulation date');
+  String simOffset(int days) => _t('$days Tage vorgespult', '$days days fast-forwarded');
+  String get advanceMonth => _t('Monat vorspulen', 'Fast-forward one month');
+  String get advanceMonthQuestion => _t('Einen Monat vorspulen?', 'Fast-forward one month?');
+  String get advanceMonthText => _t(
+      'Für alle Nutzer: Gehalt, Sparraten, Kreditraten und Abos werden gebucht, Fondskurse neu berechnet und Kontoauszüge erstellt. Das kann nicht rückgängig gemacht werden.',
+      'For all users: salary, savings rates, loan rates and subscriptions are booked, fund prices recalculated and statements created. This cannot be undone.');
+  String get advance => _t('Vorspulen', 'Fast-forward');
+  String advancedTo(String date) => _t('Neues Datum: $date', 'New date: $date');
+  String get runJobs => _t('Fehlende Läufe nachholen', 'Run missing jobs');
+  String get runJobsHint =>
+      _t('Nur nötig, wenn ein Lauf abgebrochen ist', 'Only needed if a run was interrupted');
+  String get noJobsDue =>
+      _t('Alle Läufe für heute sind schon erledigt', 'All jobs for today are already done');
+  String get lastRun => _t('Zuletzt gelaufen', 'Last run');
+  String jobName(String job) => switch (job) {
+        'SALARY' => _t('Gehalt gutgeschrieben', 'Salary credited'),
+        'SAVINGS_RATE' => _t('Sparraten eingezogen', 'Savings rates collected'),
+        'LOAN_RATE' => _t('Kreditraten abgebucht', 'Loan rates debited'),
+        'SUBSCRIPTION' => _t('Abos abgebucht', 'Subscriptions debited'),
+        'FUND_PRICE' => _t('Fondskurse neu berechnet', 'Fund prices recalculated'),
+        'STATEMENT' => _t('Kontoauszüge erstellt', 'Statements created'),
+        _ => job,
+      };
+
   // ---------- Konto löschen (LO2, delete_account_screen.dart)
   String get deleteAccount => _t('Konto löschen', 'Delete account');
   String get deleteNotPossible =>
