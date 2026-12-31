@@ -17,6 +17,7 @@ import '../widgets/copy_button.dart';
 import '../widgets/language_switch.dart';
 import 'notifications_screen.dart';
 import 'card_screen.dart';
+import 'finance_screen.dart';
 import 'loan_screen.dart';
 import 'savings_screen.dart';
 import 'shared_accounts_screen.dart';
@@ -246,6 +247,22 @@ class _AccountsScreenState extends State<AccountsScreen> with WidgetsBindingObse
                   ),
                 ),
                 for (final a in accounts) _AccountCard(account: a),
+                // FA1a Finanzanalyse: Wohin geht das Geld, was ist frei, was kann ich sparen?
+                Card(
+                  child: ListTile(
+                    key: const Key('financeAnalysis'),
+                    leading: const Icon(Icons.insights),
+                    title: Text(s.financeAnalysis),
+                    subtitle: Text(s.financeSubtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      await Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => FinanceScreen(api: _api)),
+                      );
+                      if (mounted) _reload();
+                    },
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Text(s.latestBookings, style: Theme.of(context).textTheme.titleMedium),
                 _LatestBookings(future: _latest),

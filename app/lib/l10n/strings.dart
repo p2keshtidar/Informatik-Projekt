@@ -114,6 +114,35 @@ class S {
   String get principal => _t('Tilgung', 'Principal');
   String get interest => _t('Zinsen', 'Interest');
 
+  // ---------- Finanzanalyse (FA1a, finance_screen.dart)
+  String get financeAnalysis => _t('Finanzanalyse', 'Financial analysis');
+  String get financeSubtitle => _t('Wohin geht dein Geld?', 'Where does your money go?');
+  String get faIncome => _t('Einnahmen', 'Income');
+  String get expenses => _t('Ausgaben', 'Expenses');
+  String get freeAmountHint => _t('Gehalt minus feste Ausgaben', 'Salary minus fixed costs');
+  String get savingsQuote => _t('Sparquote', 'Savings rate');
+  String get preliminary => _t('vorläufig', 'preliminary');
+  String get expensesByCategory => _t('Ausgaben nach Kategorie', 'Expenses by category');
+  String get noExpenses => _t('Keine Ausgaben in diesem Monat', 'No expenses this month');
+  String previousMonthShort(String amount) => _t('Vormonat $amount', 'Previous month $amount');
+  String get fixedCostsTitle => _t('Feste Ausgaben im Monat', 'Fixed costs per month');
+  String get ownFixedCosts => _t('Eigene Fixkosten', 'Own fixed costs');
+  String get subscriptions => _t('Abos', 'Subscriptions');
+  String get total => _t('Summe', 'Total');
+  String get noFixedCosts => _t('Noch keine Fixkosten – z. B. Miete oder Handy', 'No fixed costs yet – e.g. rent or phone');
+  String get addFixedCost => _t('Fixkosten hinzufügen', 'Add fixed cost');
+  String get editFixedCost => _t('Fixkosten ändern', 'Edit fixed cost');
+  String get amountPerMonth => _t('Betrag im Monat', 'Amount per month');
+  String get fixedCostSaved => _t('Fixkosten gespeichert', 'Fixed cost saved');
+  String get fixedCostDeleted => _t('Fixkosten gelöscht', 'Fixed cost deleted');
+  String get suggestionsTitle => _t('Empfehlungen', 'Suggestions');
+  String get createSavingsPlan => _t('Sparplan anlegen', 'Create savings plan');
+  String get checkLoan => _t('Kredit prüfen', 'Check loan');
+  String get openProfile => _t('Zum Profil', 'Open profile');
+  String get noFinancialAdvice => _t(
+      'Vereinfachte Modellrechnung mit Spielgeld – keine Finanzberatung.',
+      'Simplified model with play money – not financial advice.');
+
   // ---------- Profil (profile_screen.dart)
   String get profile => _t('Profil', 'Profile');
   String get name => _t('Name', 'Name');

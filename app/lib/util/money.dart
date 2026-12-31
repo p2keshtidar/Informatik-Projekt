@@ -31,6 +31,9 @@ String formatIban(String iban) {
   return parts.join(' ');
 }
 
+// Cent -> Text für ein Eingabefeld: 65000 -> "650,00" (FA1a: Felder vorausfüllen)
+String centsToInput(int cents) => '${cents ~/ 100},${(cents % 100).toString().padLeft(2, '0')}';
+
 // Eingabe in Euro -> Cent: "12" -> 1200, "12,5" -> 1250, "1.234,56" -> 123456, "12.50" -> 1250.
 // Ungültig (Buchstaben, mehr als 2 Nachkommastellen, leer) -> null
 int? parseEuro(String input) {

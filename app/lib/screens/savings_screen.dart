@@ -81,7 +81,8 @@ class _SavingsScreenState extends State<SavingsScreen> {
 // Neuer Sparplan: Prognose wird beim Tippen neu gerechnet
 class CreateSavingsScreen extends StatefulWidget {
   final ApiClient? api;
-  const CreateSavingsScreen({super.key, this.api});
+  final int? initialRateCents; // FA1a: empfohlene Sparrate aus der Finanzanalyse
+  const CreateSavingsScreen({super.key, this.api, this.initialRateCents});
 
   @override
   State<CreateSavingsScreen> createState() => _CreateSavingsScreenState();
@@ -91,7 +92,8 @@ class _CreateSavingsScreenState extends State<CreateSavingsScreen> {
   late final ApiClient _api = widget.api ?? ApiClient();
   final _name = TextEditingController();
   final _target = TextEditingController();
-  final _rate = TextEditingController();
+  late final _rate =
+      TextEditingController(text: widget.initialRateCents == null ? '' : centsToInput(widget.initialRateCents!));
   int _day = 1;
   String _risk = 'BALANCED';
   Timer? _debounce;
