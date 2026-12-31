@@ -9,6 +9,7 @@ import '../models/savings_plan.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
 import '../models/card.dart';
+import '../models/category.dart';
 import '../models/contact.dart';
 import '../models/deletion_check.dart';
 import '../models/loan.dart';
@@ -164,6 +165,19 @@ class ApiClient {
     if (res.statusCode >= 200 && res.statusCode < 300) return res.bodyBytes;
     return _decode(res) as Uint8List; // _decode wirft die ApiException mit dem Text vom Server
   }
+
+  // ---------- Kategorien (KA1a, docs/api-karte-kategorien.md) ----------
+  
+  Future<List<Category>> categories() async =>
+      ((await _get('/api/categories')) as List).map((e) => Category.fromJson(e as Map<String, dynamic>)).toList();
+
+  // 409 "Diese Kategorie gibt es schon", 400 bei mehr als 30 Zeichen
+  Future<Category> addCategory(String name) async =>
+      Category.fromJson(await _post('/api/categories', {'name': name}) as Map<String, dynamic>);
+
+  // nur die Zeile des eigenen Kontos wird geändert (204, kein Body)
+  Future<void> setBookingCategory(int bookingId, String category) =>
+      _put('/api/bookings/$bookingId/category', {'category': category});
 
   // ---------- Online-Shop (DA3a) ----------
 

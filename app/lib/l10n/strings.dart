@@ -182,6 +182,19 @@ class S {
   String get saveRecipient => _t('Empfänger im Adressbuch speichern', 'Save recipient in address book');
   String get receiptPdf => _t('Beleg als PDF', 'Receipt as PDF');
 
+  // ---------- Kategorien (KA1a, categories_screen.dart)
+  String get categories => _t('Kategorien', 'Categories');
+  String get standardCategories => _t('Standardkategorien', 'Default categories');
+  String get ownCategories => _t('Eigene Kategorien', 'Own categories');
+  String get noOwnCategories => _t('Noch keine eigenen Kategorien', 'No own categories yet');
+  String get newCategory => _t('Neue Kategorie', 'New category');
+  String get categoryName => _t('Name der Kategorie', 'Category name');
+  String get categoryAdded => _t('Kategorie angelegt', 'Category created');
+  String get chooseCategory => _t('Kategorie wählen', 'Choose category');
+  String get category => _t('Kategorie', 'Category');
+  String get changeCategory => _t('Kategorie ändern', 'Change category');
+  String get categoryChanged => _t('Kategorie geändert', 'Category changed');
+
   // ---------- Gemeinschaftskonten (GK3)
   String get sharedAccounts => _t('Gemeinschaftskonten', 'Shared accounts');
   String get newSharedAccount => _t('Neues Gemeinschaftskonto', 'New shared account');
