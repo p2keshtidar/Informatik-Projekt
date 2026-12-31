@@ -7,6 +7,7 @@ import '../models/account.dart';
 import '../models/analysis.dart';
 import '../models/app_notification.dart';
 import '../models/savings_plan.dart';
+import '../models/sim_state.dart';
 import '../models/user.dart';
 import '../models/booking.dart';
 import '../models/card.dart';
@@ -301,6 +302,16 @@ class ApiClient {
       _card(await _put('/api/card/limit', {'dailyLimitCents': dailyLimitCents}));
   // 10 € Gebühr, nur einmal (sonst 409 "Die physische Karte ist schon bestellt")
   Future<PaymentCard> orderPhysicalCard() async => _card(await _post('/api/card/physical', {}));
+
+  // ---------- Admin: Simulationszeit (AD1, §8) ----------
+  // nur für die Rolle ADMIN, sonst 403 "Nur für Administratoren"
+  SimState _sim(dynamic json) => SimState.fromJson(json as Map<String, dynamic>);
+
+  Future<SimState> simState() async => _sim(await _get('/api/admin/sim'));
+  // Uhr +1 Monat, danach Gehalt, Sparraten, Kreditraten, Abos, Kurse, Kontoauszüge
+  Future<SimState> advanceMonth() async => _sim(await _post('/api/admin/sim/advance-month', {}));
+  // falls ein Lauf abgebrochen ist: fehlende Jobs für heute nachholen
+  Future<SimState> runJobs() async => _sim(await _post('/api/admin/sim/run-jobs', {}));
 
   // ---------- Kredit (KR2) ----------
   Future<List<Loan>> loans() async {

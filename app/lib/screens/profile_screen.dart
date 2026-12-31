@@ -9,6 +9,7 @@ import '../widgets/copy_button.dart';
 import '../widgets/language_switch.dart';
 import '../widgets/theme_switch.dart';
 import '../widgets/password_checklist.dart';
+import 'admin_screen.dart';
 import 'delete_account_screen.dart';
 import 'login_screen.dart';
 
@@ -266,6 +267,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: Text(s.design),
                 trailing: const ThemeSwitch(),
               ),
+              // §8 nur für den Demo-Admin (admin@phd-kontor.de): Simulationszeit vorspulen (AD1)
+              if (u.role == 'ADMIN')
+                ListTile(
+                  key: const Key('adminSim'),
+                  leading: const Icon(Icons.admin_panel_settings),
+                  title: Text(s.adminSim),
+                  subtitle: Text(s.adminSimSubtitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => AdminScreen(api: _api))),
+                ),
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.logout),
