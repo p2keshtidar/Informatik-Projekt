@@ -215,10 +215,20 @@ public class SharedAccountService {
         if (me.role() == MemberRole.RESTRICTED) {
             long spent = spentToday(accountId, userId);
             if (spent + amountCents > me.dailyLimitCents()) {
+                warnLimit(userId, accountId, amountCents, me.dailyLimitCents(), spent);   // NB1
                 throw ApiException.badRequest("Dein Tageslimit von " + euro(me.dailyLimitCents())
                         + " € ist überschritten (heute schon " + euro(spent) + " €)");
             }
         }
+    }
+
+    // §5 Sicherheitswarnung (NB1): eingeschränktes Mitglied über seinem Tageslimit.
+    // Eigene Transaktion, weil danach die 400 kommt und alles andere zurückgerollt wird.
+    private void warnLimit(Long userId, Long accountId, long amountCents, long limitCents, long spentCents) {
+        notifications.warnOncePerDay(userId, "LIMIT_EXCEEDED", "Tageslimit im Gemeinschaftskonto erreicht",
+                "Eine Zahlung über " + euro(amountCents) + " € von „" + accounts.findById(accountId)
+                        .map(Account::getName).orElse("Gemeinschaftskonto") + "“ wurde abgelehnt. Dein Tageslimit "
+                        + euro(limitCents) + " €, heute schon " + euro(spentCents) + " €.");
     }
 
     // ------------------------------------------------------------------ Geld
@@ -254,6 +264,7 @@ public class SharedAccountService {
             bookingService.lockAccounts(List.of(accountId));   // zwei Überweisungen gleichzeitig: nacheinander prüfen
             long spent = spentToday(accountId, userId);
             if (spent + req.amountCents() > me.dailyLimitCents()) {
+                warnLimit(userId, accountId, req.amountCents(), me.dailyLimitCents(), spent);   // NB1
                 throw ApiException.badRequest("Dein Tageslimit von " + euro(me.dailyLimitCents())
                         + " € ist überschritten (heute schon " + euro(spent) + " €)");
             }

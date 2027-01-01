@@ -4,6 +4,7 @@ import de.frauas.girokonto.account.Account;
 import de.frauas.girokonto.account.AccountService;
 import de.frauas.girokonto.card.CardService;
 import de.frauas.girokonto.common.ApiException;
+import de.frauas.girokonto.notification.NotificationService;
 import de.frauas.girokonto.config.SecurityProperties;
 import de.frauas.girokonto.mail.MailCodeService;
 import de.frauas.girokonto.mail.MailPurpose;
@@ -35,10 +36,11 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final SecurityProperties.Login loginProps;
     private final Clock clock;
+    private final NotificationService notifications;
 
     public AuthService(AppUserRepository users, AccountService accountService, MailCodeService mailCodes,
                        TokenService tokens, CardService cardService, PasswordEncoder passwordEncoder,
-                       SecurityProperties.Login loginProps, Clock clock) {
+                       SecurityProperties.Login loginProps, Clock clock, NotificationService notifications) {
         this.users = users;
         this.accountService = accountService;
         this.mailCodes = mailCodes;
@@ -47,6 +49,7 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.loginProps = loginProps;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     // Schritt 1: Nutzer anlegen (noch nicht bestätigt) und Code per Mail schicken
@@ -189,11 +192,21 @@ public class AuthService {
                 "dein Passwort wurde gerade geändert. Warst du das nicht, melde dich bitte sofort bei uns.");
     }
 
-    // Nach maxFailedAttempts Fehlversuchen wird die Anmeldung für lockMinutes gesperrt
+    // Nach maxFailedAttempts Fehlversuchen wird die Anmeldung für lockMinutes gesperrt.
+    // §5 Sicherheitswarnung (NB1): beim ersten Fehlversuch einer Reihe und beim Sperren eine Nachricht.
+    // login() rollt bei ApiException nicht zurück (noRollbackFor) → die Nachricht bleibt gespeichert.
     private ApiException failedAttempt(AppUser user, Instant now, ApiException error) {
         int failed = user.getFailedLogins() + 1;
         user.setFailedLogins(failed);
+        if (failed == 1 && loginProps.maxFailedAttempts() > 1) {
+            notifications.notify(user.getId(), "LOGIN_FAILED", "Fehlgeschlagene Anmeldung",
+                    "Jemand hat sich mit deiner E-Mail-Adresse und falschem Passwort oder Code angemeldet. "
+                            + "Warst du das nicht, ändere bitte dein Passwort.");
+        }
         if (failed >= loginProps.maxFailedAttempts()) {
+            notifications.notify(user.getId(), "LOGIN_LOCKED", "Anmeldung gesperrt",
+                    failed + " Fehlversuche – die Anmeldung ist für " + loginProps.lockMinutes()
+                            + " Minuten gesperrt. Warst du das nicht, ändere bitte danach dein Passwort.");
             user.setFailedLogins(0);
             user.setLockedUntil(now.plus(Duration.ofMinutes(loginProps.lockMinutes())));
             return new ApiException(HttpStatus.LOCKED, "Zu viele Fehlversuche. Die Anmeldung ist für "

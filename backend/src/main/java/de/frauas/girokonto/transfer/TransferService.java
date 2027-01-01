@@ -12,6 +12,7 @@ import de.frauas.girokonto.booking.BookingType;
 import de.frauas.girokonto.common.ApiException;
 import de.frauas.girokonto.config.SecurityProperties;
 import de.frauas.girokonto.contact.ContactService;
+import de.frauas.girokonto.notification.NotificationService;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -42,11 +43,12 @@ public class TransferService {
     private final SecurityProperties.Transfer props;
     private final Clock clock;
     private final ContactService contacts;
+    private final NotificationService notifications;
 
     public TransferService(RecipientResolver resolver, AccountService accountService, AccountRepository accounts,
                            BookingService bookingService, BookingRepository bookings,
                            NamedParameterJdbcTemplate jdbc, SecurityProperties.Transfer props, Clock clock,
-                           ContactService contacts) {
+                           ContactService contacts, NotificationService notifications) {
         this.resolver = resolver;
         this.accountService = accountService;
         this.accounts = accounts;
@@ -56,6 +58,7 @@ public class TransferService {
         this.props = props;
         this.clock = clock;
         this.contacts = contacts;
+        this.notifications = notifications;
     }
 
     // Nur prüfen, wer das Geld bekommt (Schritt 1 in der App)
@@ -117,6 +120,10 @@ public class TransferService {
         }
         long today = sentToday(fromAccountId);
         if (today + amount > props.dailyLimitCents()) {
+            // §5 Sicherheitswarnung (NB1) – bleibt trotz Fehler gespeichert (eigene Transaktion)
+            notifications.warnOncePerDay(userId, "LIMIT_EXCEEDED", "Tageslimit für Überweisungen erreicht",
+                    "Eine Überweisung über " + euro(amount) + " € wurde abgelehnt. Tageslimit "
+                            + euro(props.dailyLimitCents()) + " €, heute schon " + euro(today) + " € überwiesen.");
             throw ApiException.badRequest("Tageslimit von " + euro(props.dailyLimitCents())
                     + " € überschritten (heute schon " + euro(today) + " €)");
         }
@@ -127,7 +134,25 @@ public class TransferService {
         if (Boolean.TRUE.equals(req.saveContact()) && !to.user().getId().equals(userId)) {
             contacts.addQuietly(userId, to.user().getId());
         }
+        notifyBoth(userId, to, amount, req.purpose().trim(), booking.getId());
         return new TransferResultDto(booking.getId(), accounts.balanceOf(fromAccountId));
+    }
+
+    // §5 Benachrichtigungen (NB1): Absender "ausgeführt", Empfänger "Geldeingang" – beide mit Buchung.
+    // Geht das Geld vom Gemeinschaftskonto aufs eigene Girokonto, reicht die eine Nachricht.
+    private void notifyBoth(Long senderId, RecipientResolver.Recipient to, long amount, String purpose, Long bookingId) {
+        String betrag = euro(amount) + " €";
+        notifications.notify(senderId, "TRANSFER_SENT", "Überweisung ausgeführt",
+                betrag + " an " + to.name() + ": „" + purpose + "“", bookingId, null);
+        if (!to.user().getId().equals(senderId)) {
+            notifications.notify(to.user().getId(), "MONEY_IN", "Geldeingang: +" + betrag,
+                    nameOf(senderId) + " hat dir " + betrag + " überwiesen: „" + purpose + "“", bookingId, null);
+        }
+    }
+
+    private String nameOf(Long userId) {
+        return jdbc.queryForObject("SELECT first_name || ' ' || last_name FROM app_user WHERE id = :id",
+                new MapSqlParameterSource("id", userId), String.class);
     }
 
     // Summe der Überweisungen von diesem Konto seit heute 0:00 Uhr (deutsche Zeit)

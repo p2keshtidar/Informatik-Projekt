@@ -9,6 +9,7 @@ import de.frauas.girokonto.booking.BookingType;
 import de.frauas.girokonto.card.CardService;
 import de.frauas.girokonto.shared.SharedAccountService;
 import de.frauas.girokonto.common.ApiException;
+import de.frauas.girokonto.notification.NotificationService;
 import de.frauas.girokonto.shop.ShopDtos.MerchantDto;
 import de.frauas.girokonto.shop.ShopDtos.ProductDto;
 import de.frauas.girokonto.shop.ShopDtos.PurchaseDto;
@@ -42,15 +43,18 @@ public class ShopService {
     private final CardService cardService;
     private final SharedAccountService sharedAccounts;
     private final Clock clock;
+    private final NotificationService notifications;
 
     public ShopService(JdbcTemplate jdbc, AccountRepository accounts, BookingService bookingService,
-                       CardService cardService, SharedAccountService sharedAccounts, Clock clock) {
+                       CardService cardService, SharedAccountService sharedAccounts, Clock clock,
+                       NotificationService notifications) {
         this.jdbc = jdbc;
         this.accounts = accounts;
         this.bookingService = bookingService;
         this.cardService = cardService;
         this.sharedAccounts = sharedAccounts;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     public List<MerchantDto> merchants() {
@@ -121,6 +125,9 @@ public class ShopService {
                     subscriptionId, YearMonth.now(clock.withZone(ZONE)).toString(), booking.getId(),
                     Timestamp.from(clock.instant()));
         }
+        // §5 ausgeführte Transaktion (NB1)
+        notifications.notify(userId, "PAYMENT", shared ? "Zahlung vom Gemeinschaftskonto" : "Kartenzahlung",
+                euro(p.priceCents()) + " € bei " + p.merchant() + " · " + p.name(), booking.getId(), null);
         return new PurchaseDto(booking.getId(), accounts.balanceOf(from), subscriptionId);
     }
 
@@ -188,5 +195,9 @@ public class ShopService {
                 "SELECT COUNT(*) FROM subscription WHERE user_id = ? AND product_id = ? AND status = 'ACTIVE'",
                 Integer.class, userId, productId);
         return n != null && n > 0;
+    }
+
+    private static String euro(long cents) {
+        return String.format(java.util.Locale.GERMANY, "%,.2f", cents / 100.0);
     }
 }
