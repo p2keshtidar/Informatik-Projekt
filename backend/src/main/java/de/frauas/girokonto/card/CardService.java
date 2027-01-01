@@ -2,6 +2,7 @@ package de.frauas.girokonto.card;
 
 import de.frauas.girokonto.account.Account;
 import de.frauas.girokonto.common.ApiException;
+import de.frauas.girokonto.notification.NotificationService;
 import de.frauas.girokonto.user.AppUser;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -28,12 +29,15 @@ public class CardService {
     private final CardCrypto crypto;
     private final NamedParameterJdbcTemplate jdbc;
     private final Clock clock;
+    private final NotificationService notifications;
 
-    public CardService(CardRepository cards, CardCrypto crypto, NamedParameterJdbcTemplate jdbc, Clock clock) {
+    public CardService(CardRepository cards, CardCrypto crypto, NamedParameterJdbcTemplate jdbc, Clock clock,
+                       NotificationService notifications) {
         this.cards = cards;
         this.crypto = crypto;
         this.jdbc = jdbc;
         this.clock = clock;
+        this.notifications = notifications;
     }
 
     // Bei der Kontoeröffnung: 16-stellige Nummer mit Luhn-Prüfziffer, 3-stelliger CVC, gültig 4 Jahre.
@@ -67,6 +71,10 @@ public class CardService {
         }
         long today = spentToday(card);
         if (today + amountCents > card.getDailyLimitCents()) {
+            // §5 Sicherheitswarnung (NB1) – bleibt trotz Fehler gespeichert (eigene Transaktion)
+            notifications.warnOncePerDay(userId, "LIMIT_EXCEEDED", "Tageslimit der Karte erreicht",
+                    "Eine Kartenzahlung über " + euro(amountCents) + " € wurde abgelehnt. Tageslimit "
+                            + euro(card.getDailyLimitCents()) + " €, heute schon " + euro(today) + " €.");
             throw ApiException.badRequest("Das Tageslimit der Karte ist erreicht (" + euro(card.getDailyLimitCents())
                     + " €, heute schon " + euro(today) + " €)");
         }

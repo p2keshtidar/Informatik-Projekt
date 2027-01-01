@@ -3,10 +3,13 @@ package de.frauas.girokonto.notification;
 import de.frauas.girokonto.common.ApiException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 // In-App-Benachrichtigungen für alle Pakete: notify(...) aufrufen, die App zeigt sie unter der Glocke
@@ -16,6 +19,7 @@ public class NotificationService {
     private static final int MAX_LIST = 50;
     private static final int MAX_TITLE = 100;
     private static final int MAX_BODY = 300;
+    private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");   // "heute" wie beim Tageslimit
 
     private final NotificationRepository notifications;
     private final Clock clock;
@@ -43,6 +47,18 @@ public class NotificationService {
     public void notifyOnce(Long userId, String type, String title, String body, Long bookingId) {
         if (!notifications.existsByUserIdAndTypeAndBookingId(userId, type, bookingId)) {
             notify(userId, type, title, body, bookingId, null);
+        }
+    }
+
+    // Sicherheitswarnung, die auch bleiben muss, wenn die Anfrage danach mit einem Fehler abbricht
+    // (z. B. Tageslimit überschritten → 400 → Rollback). Darum eigene Transaktion (REQUIRES_NEW).
+    // Pro Nutzer, Typ und Titel höchstens eine am Tag – sonst kommt bei jedem neuen Versuch wieder eine.
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void warnOncePerDay(Long userId, String type, String title, String body) {
+        Instant startOfDay = LocalDate.now(clock.withZone(ZONE)).atStartOfDay(ZONE).toInstant();
+        if (!notifications.existsByUserIdAndTypeAndTitleAndCreatedAtGreaterThanEqual(userId, type,
+                cut(title, MAX_TITLE), startOfDay)) {
+            notify(userId, type, title, body, null, null);
         }
     }
 
