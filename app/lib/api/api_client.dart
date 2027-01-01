@@ -17,6 +17,7 @@ import '../models/deletion_check.dart';
 import '../models/loan.dart';
 import '../models/shared_account.dart';
 import '../models/shop.dart';
+import '../models/statement.dart';
 import 'server_url.dart';
 import 'token_store.dart';
 
@@ -166,6 +167,40 @@ class ApiClient {
     if (res.statusCode == 401 && await _refresh()) res = await load();
     if (res.statusCode >= 200 && res.statusCode < 300) return res.bodyBytes;
     return _decode(res) as Uint8List; // _decode wirft die ApiException mit dem Text vom Server
+  }
+
+  // ---------- Kontoauszüge + CSV (AU1a, docs/api-kontoauszug.md) ----------
+  // Datei (PDF/CSV) als Bytes laden – wie receiptPdf, aber für jeden Pfad
+  Future<Uint8List> _getBytes(String path) async {
+    Future<http.Response> load() async => _http.get(_uri(path), headers: await _headers());
+    var res = await load();
+    if (res.statusCode == 401 && await _refresh()) res = await load();
+    if (res.statusCode >= 200 && res.statusCode < 300) return res.bodyBytes;
+    return _decode(res) as Uint8List; // _decode wirft die ApiException mit dem Text vom Server
+  }
+
+  // neueste zuerst, complete: false = laufender Monat
+  Future<List<StatementMonth>> statements(int accountId) async =>
+      ((await _get('/api/accounts/$accountId/statements')) as List)
+          .map((e) => StatementMonth.fromJson(e as Map<String, dynamic>))
+          .toList();
+
+  // month = "2026-12" (400 Zukunft / falsches Format, 404 vor Kontoeröffnung)
+  Future<Uint8List> statementPdf(int accountId, String month) =>
+      _getBytes('/api/accounts/$accountId/statements/$month.pdf');
+
+  // gleiche Filter wie bookings(), ohne Seiten, älteste zuerst
+  Future<Uint8List> bookingsCsv(int accountId,
+      {String? q, DateTime? from, DateTime? to, int? minCents, int? maxCents}) {
+    String day(DateTime d) => d.toIso8601String().substring(0, 10);
+    final query = Uri(queryParameters: {
+      if (q != null && q.isNotEmpty) 'q': q,
+      if (from != null) 'from': day(from),
+      if (to != null) 'to': day(to),
+      if (minCents != null) 'minCents': '$minCents',
+      if (maxCents != null) 'maxCents': '$maxCents',
+    }).query;
+    return _getBytes('/api/accounts/$accountId/bookings.csv${query.isEmpty ? '' : '?$query'}');
   }
 
   // ---------- Kategorien (KA1a, docs/api-karte-kategorien.md) ----------

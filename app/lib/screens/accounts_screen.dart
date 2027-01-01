@@ -22,6 +22,7 @@ import 'loan_screen.dart';
 import 'savings_screen.dart';
 import 'shared_accounts_screen.dart';
 import 'shop_screen.dart';
+import 'statements_screen.dart';
 
 class AccountsScreen extends StatefulWidget {
   final User? user;
@@ -261,6 +262,19 @@ class _AccountsScreenState extends State<AccountsScreen> with WidgetsBindingObse
                       );
                       if (mounted) _reload();
                     },
+                  ),
+                ),
+                // AU1a Kontoauszüge: monatlich als PDF, Umsätze als CSV (§7)
+                Card(
+                  child: ListTile(
+                    key: const Key('statements'),
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(s.statements),
+                    subtitle: Text(s.statementsSubtitle),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => StatementsScreen(api: _api)),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
