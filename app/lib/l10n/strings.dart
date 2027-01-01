@@ -240,6 +240,26 @@ class S {
   String get saveRecipient => _t('Empfänger im Adressbuch speichern', 'Save recipient in address book');
   String get receiptPdf => _t('Beleg als PDF', 'Receipt as PDF');
 
+  // ---------- Kontoauszüge + CSV (AU1a, statements_screen.dart)
+  String get statements => _t('Kontoauszüge', 'Statements');
+  String get statementsSubtitle => _t('Monatlich als PDF, Umsätze als CSV', 'Monthly as PDF, transactions as CSV');
+  String get statementAccount => _t('Konto', 'Account');
+  String get noStatements => _t('Noch keine Kontoauszüge', 'No statements yet');
+  String get provisional => _t('vorläufig', 'provisional');
+  String get provisionalHint => _t('Laufender Monat – Stand heute', 'Current month – as of today');
+  String get exportCsvAll => _t('Alle Umsätze als CSV (für Excel)', 'All transactions as CSV (for Excel)');
+  String get exportCsvFiltered => _t('Umsätze als CSV (aktuelle Filter)', 'Transactions as CSV (current filters)');
+  String get statementInfo => _t(
+      'Jeden Monat gibt es einen Kontoauszug mit Anfangs- und Endsaldo und allen Buchungen.',
+      'Every month there is a statement with opening and closing balance and all transactions.');
+  String monthName(int year, int month) {
+    const de = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+      'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    const enNames = ['January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'];
+    return '${(en ? enNames : de)[month - 1]} $year';
+  }
+
   // ---------- Kategorien (KA1a, categories_screen.dart)
   String get categories => _t('Kategorien', 'Categories');
   String get standardCategories => _t('Standardkategorien', 'Default categories');

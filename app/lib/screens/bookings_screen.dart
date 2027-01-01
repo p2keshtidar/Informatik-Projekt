@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../l10n/strings.dart';
 import '../models/booking.dart';
 import '../util/money.dart';
+import '../util/save_file.dart';
 import '../widgets/amount_text.dart';
 import '../widgets/booking_filter.dart';
 import '../widgets/category_icon.dart';
@@ -17,9 +18,15 @@ class BookingsScreen extends StatefulWidget {
   final ApiClient? api;
   final String? title;
   final BookingFilter filter; // Startfilter (z. B. aus Tests)
+  final FileSaver saver; // CSV-Export (AU1a); Tests übergeben eine eigene Funktion
 
   const BookingsScreen(
-      {super.key, this.accountId, this.api, this.title, this.filter = const BookingFilter()});
+      {super.key,
+      this.accountId,
+      this.api,
+      this.title,
+      this.filter = const BookingFilter(),
+      this.saver = saveFile});
 
   @override
   State<BookingsScreen> createState() => _BookingsScreenState();
@@ -83,6 +90,25 @@ class _BookingsScreenState extends State<BookingsScreen> {
     _load(reset: true);
   }
 
+  // §7 CSV-Export (AU1a): genau die Umsätze, die gerade gefiltert/gesucht sind
+  Future<void> _exportCsv() async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      _accountId ??= widget.accountId ??
+          (await _api.accounts()).firstWhere((a) => a.type == 'MAIN').id;
+      final bytes = await _api.bookingsCsv(_accountId!,
+          q: _search.text.trim(),
+          from: _filter.from,
+          to: _filter.to,
+          minCents: _filter.minCents,
+          maxCents: _filter.maxCents);
+      await widget.saver(bytes, 'Umsaetze-$_accountId.csv', 'text/csv');
+    } on ApiException catch (e) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   Future<void> _openFilter() async {
     final f = await showBookingFilterDialog(context, _filter);
     if (f != null) _setFilter(f);
@@ -102,6 +128,12 @@ class _BookingsScreenState extends State<BookingsScreen> {
             ),
             tooltip: s.categories,
             icon: const Icon(Icons.label_outline),
+          ),
+          IconButton(
+            key: const Key('csvButton'),
+            onPressed: _exportCsv,
+            tooltip: s.exportCsvFiltered,
+            icon: const Icon(Icons.download),
           ),
           IconButton(
             key: const Key('filterButton'),
