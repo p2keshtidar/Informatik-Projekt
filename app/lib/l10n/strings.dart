@@ -216,6 +216,47 @@ class S {
   String get delete => _t('Löschen', 'Delete');
   String get accountDeleted => _t('Dein Konto wurde gelöscht.', 'Your account has been deleted.');
   String get passwordMissing => _t('Bitte Passwort eingeben', 'Please enter your password');
+  // ---------- Hilfe & Kontakt (FQ1, help_screen.dart, contact_screen.dart) – Inhalte der FAQ: faq.dart
+  String get help => _t('Hilfe & Kontakt', 'Help & contact');
+  String get helpSubtitle => _t('Häufige Fragen, Kontaktformular', 'FAQ, contact form');
+  String get faqSearch => _t('In den Fragen suchen', 'Search the questions');
+  String get faqNoResult => _t('Keine passende Frage gefunden', 'No matching question found');
+  String get contactTitle => _t('Kontaktformular', 'Contact form');
+  String get contactIntro => _t('Frage nicht dabei? Schreib uns.', 'Question not listed? Write to us.');
+  String get contactSimulation => _t(
+      'Simulation: Das Formular wird nicht verschickt und nicht gespeichert. Es antwortet niemand.',
+      'Simulation: the form is not sent or stored. Nobody will reply.');
+  String get contactRecipient => _t('An', 'To');
+  String get contactTopic => _t('Thema', 'Topic');
+  String get contactSubject => _t('Betreff', 'Subject');
+  String get contactMessage => _t('Nachricht', 'Message');
+  String get contactSend => _t('Absenden', 'Send');
+  String get contactSubjectMissing => _t('Bitte einen Betreff eingeben', 'Please enter a subject');
+  String get contactMessageShort =>
+      _t('Bitte mindestens 10 Zeichen schreiben', 'Please write at least 10 characters');
+  String get contactSentTitle => _t('Anfrage eingegangen', 'Request received');
+  String contactSentText(String recipient, String ticket) => _t(
+      'Deine Anfrage an $recipient ist eingegangen. Vorgangsnummer: $ticket',
+      'Your request to $recipient has been received. Reference number: $ticket');
+  String get contactSentNote => _t(
+      'Dies ist eine simulierte Eingangsbestätigung – es wurde nichts verschickt oder gespeichert.',
+      'This is a simulated confirmation – nothing was sent or stored.');
+  String get contactNew => _t('Neue Anfrage', 'New request');
+  String get done => _t('Fertig', 'Done');
+  String contactRecipientName(String id) => switch (id) {
+        'SERVICE' => _t('PHD Kontor Kundenservice', 'PHD Kontor customer service'),
+        'NORDMAIN' => _t('Nordmain Bank (fiktive Partnerbank)', 'Nordmain Bank (fictional partner bank)'),
+        'TAUNUS' => _t('Taunus Kreditbank (fiktive Partnerbank)', 'Taunus Kreditbank (fictional partner bank)'),
+        _ => id,
+      };
+  String contactTopicName(String id) => switch (id) {
+        'ACCOUNT' => _t('Konto & Überweisungen', 'Account & transfers'),
+        'CARD' => _t('Karte', 'Card'),
+        'LOAN' => _t('Kredit & Sparen', 'Loans & savings'),
+        'SHARED' => _t('Gemeinschaftskonto', 'Shared account'),
+        'OTHER' => _t('Sonstiges', 'Other'),
+        _ => id,
+      };
 
   // ---------- Umsätze-Filter (UM1)
   String get filter => _t('Filter', 'Filter');
