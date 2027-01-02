@@ -11,6 +11,7 @@ import '../widgets/theme_switch.dart';
 import '../widgets/password_checklist.dart';
 import 'admin_screen.dart';
 import 'delete_account_screen.dart';
+import 'help_screen.dart';
 import 'login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -192,7 +193,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(s.profile)),
+      appBar: AppBar(
+        title: Text(s.profile),
+        actions: [
+          // §6 Hilfe: FAQ + simuliertes Kontaktformular (FQ1)
+          IconButton(
+            key: const Key('help'),
+            tooltip: s.help,
+            icon: const Icon(Icons.help_outline),
+            onPressed: () =>
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HelpScreen())),
+          ),
+        ],
+      ),
       body: FutureBuilder<User>(
         future: _user,
         builder: (context, snapshot) {
